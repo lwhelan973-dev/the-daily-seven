@@ -229,6 +229,70 @@ D.REPLAYS=[
   b:[P([0,98,40],[1,98,36]),P([0,100,30],[1,99,32]),P([0,103,34],[1,103,34]),P([0,92,46],[1,94,42]),P([0,90,26],[1,92,28])]}];
 
 
+/* mystery people: [name, aliases, clues hard → easy] */
+D.SPORT_PEOPLE = [
+ ["Usain Bolt",["bolt"],["I was born in Trelawny, Jamaica, in 1986.","I was unusually tall for my event, at 1.95 metres.","In Berlin in 2009 I set world records at 100 m and 200 m.","My lightning-bolt pose became famous at three Olympic Games."]],
+ ["Serena Williams",["serena"],["I was born in Michigan in 1981.","I learned the game on public courts in Compton, California.","I won 23 Grand Slam singles titles.","I often played doubles with my sister Venus."]],
+ ["Lionel Messi",["messi","leo messi"],["I was born in Rosario in 1987.","As a boy I needed growth-hormone treatment.","I have won the Ballon d'Or a record eight times.","I captained Argentina to the 2022 World Cup."]],
+ ["Michael Jordan",["jordan"],["I was born in Brooklyn in 1963.","I once took a break to play minor-league baseball.","I won six NBA titles with the Chicago Bulls.","A famous trainer brand carries my name and my jumping silhouette."]],
+ ["Simone Biles",["biles"],["I was born in Ohio in 1997.","I stand just 1.42 metres tall.","Several gymnastics skills are officially named after me.","I'm the most decorated gymnast in history."]],
+ ["Muhammad Ali",["ali","cassius clay"],["I was born in Louisville in 1942.","I won Olympic gold in Rome in 1960 under my birth name.","I fought the Rumble in the Jungle in 1974.","I called myself The Greatest."]],
+ ["Pelé",["pele","edson arantes do nascimento"],["I was born in Brazil in 1940 with a much longer name.","I spent most of my club career at Santos.","I won the World Cup aged 17.","I'm the only player to win three World Cups."]],
+ ["Roger Federer",["federer"],["I was born in Basel in 1981.","As a boy I was a ball boy at my home-town tournament.","I won 20 Grand Slam singles titles.","I won the men's singles at Wimbledon a record eight times."]],
+ ["Cristiano Ronaldo",["ronaldo","cr7"],["I was born on Madeira in 1985.","I began at Sporting Lisbon before moving to Manchester.","I won the Champions League five times.","I'm the all-time top scorer in men's international football."]],
+ ["Tiger Woods",["woods","eldrick woods"],["I was born in California in 1975.","I appeared on TV putting against a comedian aged two.","I won the Masters by 12 shots aged 21.","I've won 15 major golf championships."]],
+ ["Michael Phelps",["phelps"],["I was born in Baltimore in 1985.","My arm span is longer than my height.","I won eight gold medals at the 2008 Beijing Olympics.","I've won more Olympic gold medals than anyone: 23."]],
+ ["Lewis Hamilton",["hamilton"],["I was born in Stevenage in 1985.","I was a karting champion as a child.","I've won seven Formula 1 world championships.","I joined Ferrari in 2025."]],
+ ["Nadia Comăneci",["nadia comaneci","comaneci"],["I was born in Romania in 1961.","I competed at the 1976 Montreal Olympics aged 14.","The scoreboard couldn't show my score, so it displayed 1.00.","I scored the first perfect 10 in Olympic gymnastics."]],
+ ["Wayne Gretzky",["gretzky"],["I was born in Ontario in 1961.","I starred for the Edmonton Oilers in the 1980s.","My number 99 has been retired across the whole NHL.","They call me The Great One of ice hockey."]],
+ ["Jesse Owens",["owens"],["I was born in Alabama in 1913.","I set three world records in under an hour in 1935.","I competed at the Berlin Olympics in 1936.","I won four gold medals at those Games."]],
+ ["Diego Maradona",["maradona"],["I was born in Buenos Aires in 1960.","I led Napoli to their first Italian league title.","I scored two famous goals against England in 1986.","One of them I credited to the Hand of God."]],
+ ["Rafael Nadal",["nadal","rafa"],["I was born on Mallorca in 1986.","I play left-handed, though I write right-handed.","I won the French Open a record 14 times.","They called me the King of Clay."]],
+ ["Sachin Tendulkar",["tendulkar","sachin"],["I was born in Mumbai in 1973.","I made my Test debut aged 16.","I scored 100 international centuries.","Fans call me the Little Master of cricket."]],
+ ["Eliud Kipchoge",["kipchoge"],["I was born in Kenya in 1984.","I won Olympic marathon gold in 2016 and 2021.","In Vienna in 2019 I ran a marathon in 1:59:40.","I was the first person to run a marathon in under two hours."]],
+ ["Steffi Graf",["graf"],["I was born in Germany in 1969.","I won 22 Grand Slam singles titles.","In 1988 I won all four majors.","That same year I also won Olympic gold: the Golden Slam."]]];
+
+D.ENT_PEOPLE = [
+ ["Taylor Swift",["swift","taylor"],["I was born in Pennsylvania in 1989.","I moved to Tennessee at 14 to chase a country career.","I re-recorded my old albums as \"Taylor's Version\".","My Eras Tour became the highest-grossing tour ever."]],
+ ["Beyoncé",["beyonce"],["I was born in Houston in 1981.","I first found fame in the group Destiny's Child.","I've won more Grammy Awards than anyone else.","My albums include Lemonade and Renaissance."]],
+ ["Michael Jackson",["jackson","mj"],["I was born in Gary, Indiana, in 1958.","I started out singing with four of my brothers.","My album Thriller is the best-selling album of all time.","I made the moonwalk famous."]],
+ ["Elvis Presley",["elvis","presley"],["I was born in Tupelo, Mississippi, in 1935.","I drove a truck before I became famous.","My home, Graceland, is now a museum.","They called me the King of Rock and Roll."]],
+ ["Marilyn Monroe",["monroe","norma jeane"],["I was born in Los Angeles in 1926 as Norma Jeane.","I starred in Some Like It Hot.","My white dress blew up over a subway grate in The Seven Year Itch.","I became one of Hollywood's most famous blondes."]],
+ ["Charlie Chaplin",["chaplin"],["I was born in London in 1889.","I made my name in silent films.","I co-founded the studio United Artists.","My character The Tramp wore a bowler hat and carried a cane."]],
+ ["Tom Hanks",["hanks"],["I was born in California in 1956.","I won Best Actor Oscars two years in a row.","I'm the voice of Woody in Toy Story.","I played Forrest Gump."]],
+ ["Meryl Streep",["streep"],["I was born in New Jersey in 1949.","I hold the record for Oscar acting nominations.","I played a terrifying fashion editor in The Devil Wears Prada.","I sang ABBA songs in Mamma Mia!"]],
+ ["Walt Disney",["disney"],["I was born in Chicago in 1901.","I co-created a famous mouse in 1928.","My studio made Snow White, the first full-length cel-animated feature.","I opened my first theme park in California in 1955."]],
+ ["Freddie Mercury",["mercury","farrokh bulsara"],["I was born on Zanzibar in 1946.","My birth name was Farrokh Bulsara.","My band stole the show at Live Aid in 1985.","I was the lead singer of Queen."]],
+ ["Madonna",["madonna ciccone"],["I was born in Michigan in 1958.","I moved to New York to become a dancer.","My hits include Like a Virgin and Vogue.","I'm known as the Queen of Pop."]],
+ ["Bob Marley",["marley"],["I was born in Jamaica in 1945.","I played with a group called The Wailers.","I sang at the One Love Peace Concert in 1978.","I'm the best-known star of reggae music."]],
+ ["Audrey Hepburn",["hepburn"],["I was born in Brussels in 1929.","I later worked as a UNICEF Goodwill Ambassador.","I won an Oscar for Roman Holiday.","I played Holly Golightly in Breakfast at Tiffany's."]],
+ ["Steven Spielberg",["spielberg"],["I was born in Cincinnati in 1946.","I made home movies as a Boy Scout.","I co-founded the studio DreamWorks.","I directed Jaws, E.T. and Jurassic Park."]],
+ ["Oprah Winfrey",["oprah","winfrey"],["I was born in Mississippi in 1954.","I started a hugely popular book club.","My talk show ran for 25 seasons.","I'm known around the world by my first name alone."]],
+ ["Bruce Lee",["lee"],["I was born in San Francisco in 1940 and grew up in Hong Kong.","I created a martial art called Jeet Kune Do.","I starred in Enter the Dragon.","I'm the most famous martial-arts film star of all time."]],
+ ["Dolly Parton",["dolly","parton"],["I was born in Tennessee in 1946.","I wrote both Jolene and I Will Always Love You.","My charity has given away millions of free children's books.","I have a theme park called Dollywood."]],
+ ["Shah Rukh Khan",["srk","shahrukh khan","shah rukh"],["I was born in New Delhi in 1965.","I started out in television in the late 1980s.","I starred in Dilwale Dulhania Le Jayenge.","I'm known as the King of Bollywood."]],
+ ["Adele",["adele adkins"],["I was born in London in 1988.","I studied at the BRIT School.","My albums are named after my age: 19, 21, 25 and 30.","My hits include Hello and Someone Like You."]]];
+
+D.SCI_PEOPLE = [
+ ["Stephen Hawking",["hawking"],["I was born in Oxford in 1942, 300 years after Galileo died.","I lived with motor neurone disease for over 50 years.","I predicted that black holes give off radiation.","I wrote A Brief History of Time."]],
+ ["Rosalind Franklin",["franklin"],["I was born in London in 1920.","I was an expert in X-ray crystallography.","My image Photo 51 was key evidence for a famous discovery.","My work revealed the double-helix shape of DNA."]],
+ ["Alexander Fleming",["fleming"],["I was born in Scotland in 1881.","I noticed mould killing bacteria on a dish I'd left out.","I discovered penicillin in 1928.","I shared the 1945 Nobel Prize for the first true antibiotic."]],
+ ["Louis Pasteur",["pasteur"],["I was born in France in 1822.","I helped prove that germs cause disease.","I developed a vaccine against rabies.","Heating milk to make it safe is named after me."]],
+ ["Gregor Mendel",["mendel"],["I was born in 1822 in what is now the Czech Republic.","I was a friar at an Augustinian monastery.","I bred thousands of pea plants.","I'm called the father of genetics."]],
+ ["Dmitri Mendeleev",["mendeleev","mendeleyev"],["I was born in Siberia in 1834.","I predicted elements that hadn't been discovered yet.","I published my famous table in 1869.","I arranged the elements into the periodic table."]],
+ ["Jane Goodall",["goodall"],["I was born in London in 1934.","I began my research without a university degree.","I studied wild chimpanzees at Gombe in Tanzania.","I discovered that chimpanzees make and use tools."]],
+ ["Carl Sagan",["sagan"],["I was born in Brooklyn in 1934.","I helped design the Golden Record carried by the Voyager probes.","I described Earth as a Pale Blue Dot.","I presented the TV series Cosmos."]],
+ ["Nicolaus Copernicus",["copernicus"],["I was born in Poland in 1473.","I was also a church official and a doctor.","My key book was published in the year I died, 1543.","I argued that the Earth goes around the Sun."]],
+ ["Alan Turing",["turing"],["I was born in London in 1912.","I worked at Bletchley Park in the Second World War.","I helped crack the Enigma code.","A famous test for machine intelligence is named after me."]],
+ ["Katherine Johnson",["johnson"],["I was born in West Virginia in 1918.","I worked as a human computer at NASA.","An astronaut asked for me to check the computer's maths before his flight.","My story was told in the film Hidden Figures."]],
+ ["Edwin Hubble",["hubble"],["I was born in Missouri in 1889.","I studied law before turning to astronomy.","I showed there are galaxies beyond our own.","A famous space telescope is named after me."]],
+ ["Archimedes",[],["I lived in Syracuse around 287 BC.","I said that with a lever I could move the world.","I worked out why things float.","Legend says I shouted Eureka in my bath."]],
+ ["Thomas Edison",["edison"],["I was born in Ohio in 1847.","I ran a famous lab at Menlo Park.","I invented the phonograph.","I held over a thousand patents and made a practical light bulb."]],
+ ["David Attenborough",["attenborough","sir david attenborough"],["I was born near London in 1926.","I was once in charge of the TV channel BBC Two.","I made the series Life on Earth in 1979.","I narrate Planet Earth and Blue Planet."]],
+ ["Tim Berners-Lee",["berners lee","tim berners lee"],["I was born in London in 1955.","I was working at CERN when I had my big idea.","I built the first website.","I invented the World Wide Web."]],
+ ["Mae Jemison",["jemison"],["I was born in Alabama in 1956.","I trained as a doctor and an engineer.","I flew on the Space Shuttle Endeavour in 1992.","I was the first African American woman in space."]],
+ ["Rachel Carson",["carson"],["I was born in Pennsylvania in 1907.","I was a marine biologist.","I warned about the dangers of pesticides.","I wrote the book Silent Spring."]]];
+
 D.ELS = "H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon,Na Sodium,Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulfur,Cl Chlorine,Ar Argon,K Potassium,Ca Calcium,Sc Scandium,Ti Titanium,V Vanadium,Cr Chromium,Mn Manganese,Fe Iron,Co Cobalt,Ni Nickel,Cu Copper,Zn Zinc,Ga Gallium,Ge Germanium,As Arsenic,Se Selenium,Br Bromine,Kr Krypton,Rb Rubidium,Sr Strontium,Y Yttrium,Zr Zirconium,Nb Niobium,Mo Molybdenum,Tc Technetium,Ru Ruthenium,Rh Rhodium,Pd Palladium,Ag Silver,Cd Cadmium,In Indium,Sn Tin,Sb Antimony,Te Tellurium,I Iodine,Xe Xenon,Cs Caesium,Ba Barium,La Lanthanum,Ce Cerium,Pr Praseodymium,Nd Neodymium,Pm Promethium,Sm Samarium,Eu Europium,Gd Gadolinium,Tb Terbium,Dy Dysprosium,Ho Holmium,Er Erbium,Tm Thulium,Yb Ytterbium,Lu Lutetium,Hf Hafnium,Ta Tantalum,W Tungsten,Re Rhenium,Os Osmium,Ir Iridium,Pt Platinum,Au Gold,Hg Mercury,Tl Thallium,Pb Lead,Bi Bismuth,Po Polonium,At Astatine,Rn Radon,Fr Francium,Ra Radium,Ac Actinium,Th Thorium,Pa Protactinium,U Uranium,Np Neptunium,Pu Plutonium,Am Americium,Cm Curium,Bk Berkelium,Cf Californium,Es Einsteinium,Fm Fermium,Md Mendelevium,No Nobelium,Lr Lawrencium,Rf Rutherfordium,Db Dubnium,Sg Seaborgium,Bh Bohrium,Hs Hassium,Mt Meitnerium,Ds Darmstadtium,Rg Roentgenium,Cn Copernicium,Nh Nihonium,Fl Flerovium,Mc Moscovium,Lv Livermorium,Ts Tennessine,Og Oganesson";
 
 })(window.D7);

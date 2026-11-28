@@ -26,10 +26,10 @@ const CATS = [
  {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals']},
  {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction']},
  {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross']},
- {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars']},
- {id:'sport', name:'Sport', modes:['replay','jargon','numbers','venue']},
+ {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery']},
+ {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery']},
  {id:'hist', name:'History', modes:['timeline','year','whoami','first']},
- {id:'sci', name:'Science', modes:['element','sort','tf','numbers']}];
+ {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery']}];
 const M = {}; // mode registry: key 'cat.mode' → {name, how, run(el, ctx)}
 
 const MODE_MEMO = {};
@@ -165,11 +165,11 @@ function autocomplete(inp, ul, list) {
 }
 
 /* clue reveal + typed answer */
-function clues(el, ctx, {vis, clues, accept, answer, list, scores, word, placeholder}) {
+function clues(el, ctx, {vis, clues, accept, answer, list, scores, word, placeholder, onReveal}) {
  let shown = 1, over = false; const wrong = [];
  const lid = 'dl' + Math.floor(Math.random() * 1e6);
  el.innerHTML = `${vis || ''}<div class="reel" id="reel"></div><form id="ff" class="row" autocomplete="off"><div class="acwrap"><input class="inp" id="fi" role="combobox" aria-expanded="false" aria-controls="${lid}" aria-autocomplete="list" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false"><ul class="ac" id="${lid}" role="listbox" hidden></ul></div><button class="btn">Guess</button><button type="button" class="btn ghost" id="skip">Next ${word}</button></form><div class="chips" id="wr"></div>`;
- const reel = () => { $('#reel').innerHTML = clues.map((c, i) => `<div class="frame ${i < shown ? 'on' : ''}"><em>${esc(word)} ${i + 1}<small>${scores[i]} pts</small></em><span>${i < shown ? esc(c) : '— locked —'}</span></div>`).join(''); };
+ const reel = () => { if (onReveal) onReveal(shown); $('#reel').innerHTML = clues.map((c, i) => `<div class="frame ${i < shown ? 'on' : ''} ${i === shown - 1 ? 'fresh' : ''}"><em>${esc(word)} ${i + 1}<small>${scores[i]} pts</small></em><span>${i < shown ? esc(c) : '— locked —'}</span></div>`).join(''); };
  reel();
  const end = (sc, msg) => { over = true; shown = clues.length; reel(); disableAll($('#ff')); ctx.done(sc, msg); };
  const advance = () => { if (shown < clues.length) { shown++; reel(); } else end(0, `It was <b>${esc(answer)}</b>.`); };
@@ -183,31 +183,60 @@ const acceptor = (name, aliases = []) => { const set = new Set([name, ...aliases
 
 /* ---------------- world map ---------------- */
 let WORLD = null;
-async function world() { if (!WORLD) { const tj = await (await fetch('countries.json')).json(); WORLD = topojson.feature(tj, tj.objects.countries).features.filter(f => f.properties.name !== 'Antarctica'); } return WORLD; }
-const COUNTRY_NAMES = () => WORLD.map(f => f.properties.name).sort();
+async function world() {
+ if (!WORLD) { let tj; try { tj = await (await fetch('countries-50m.json')).json(); } catch (e) { tj = await (await fetch('countries.json')).json(); }
+  WORLD = topojson.feature(tj, tj.objects.countries).features.filter(f => f.properties.name !== 'Antarctica'); }
+ return WORLD;
+}
+const COUNTRY_NAMES = () => [...new Set(WORLD.map(f => f.properties.name))].sort();
 
-async function mapPin(el, ctx, {feature, point, label, score, msg}) {
- el.innerHTML = `<div class="board map" id="mapb"><svg id="map"></svg></div><div class="row end"><span class="small" id="mh" style="margin-right:auto">Tap the map to drop a pin</span><button class="btn ghost keep" id="zm" type="button">Zoom</button><button class="btn" id="lock" disabled>Lock it in</button></div>`;
+/* zoomable, pannable world map: wheel, pinch, drag, +/- buttons; a tap (no drag) drops the pin */
+async function mapPin(el, ctx, {feature, point, score, msg}) {
+ el.innerHTML = `<div class="board map" id="mapb"><svg id="map"></svg><div class="zoomctl"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit" aria-label="Show whole map">⤢</button><span id="zl">1×</span></div></div>
+  <div class="row end"><span class="small" id="mh" style="margin-right:auto">Tap to drop a pin · drag to move · scroll or pinch to zoom</span><button class="btn" id="lock" disabled>Lock it in</button></div>`;
  try { await world(); } catch (e) { el.innerHTML = '<p>The map could not load.</p>'; return ctx.done(0, 'The map failed to load, so this round scores 0.'); }
- const svg = $('#map'), W = 960, H = 500; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+ const svg = $('#map'), W = 960, H = 500, MAXZ = 12;
  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], {type: 'Sphere'}), path = d3.geoPath(proj);
+ if (path.digits) path.digits(2);
  const tgt = feature ? WORLD.find(f => f.properties.name === feature) : null;
- svg.innerHTML = `<defs><radialGradient id="sea" cx="50%" cy="45%"><stop offset="0" stop-color="#0d2a52"/><stop offset="1" stop-color="#06122a"/></radialGradient></defs><path d="${path({type: 'Sphere'})}" fill="url(#sea)" stroke="var(--cyan)" stroke-opacity=".5"/><path d="${path(d3.geoGraticule10())}" fill="none" stroke="var(--cyan)" stroke-opacity=".12"/>` +
-  WORLD.map(f => `<path d="${path(f)}" class="land" ${f === tgt ? 'id="tgt"' : ''}/>`).join('') + '<g id="ov"></g>';
- let ll = null, locked = false;
- const pin = () => { const [x, y] = proj(ll); $('#ov').innerHTML = `<g transform="translate(${x},${y})"><circle r="16" class="pulse"/><path d="M0 0c-6-10-12-14-12-21a12 12 0 0 1 24 0c0 7-6 11-12 21z" fill="var(--pink)" stroke="#fff" stroke-width="2"/><circle cy="-21" r="4.5" fill="#fff"/></g>`; };
- svg.addEventListener('click', e => { if (locked) return; const b = svg.getBoundingClientRect(); const p = proj.invert([(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]);
-  if (!p || !d3.geoContains({type: 'Sphere'}, p)) return; ll = p; pin(); $('#lock').disabled = false; $('#mh').textContent = 'Tap again to move your pin'; });
- $('#zm').onclick = () => { const z = !svg.classList.contains('z'); svg.classList.toggle('z', z); $('#zm').textContent = z ? 'Zoom out' : 'Zoom';
-  if (z) requestAnimationFrame(() => { const b = $('#mapb'), [x, y] = ll ? proj(ll) : [W / 2, H / 2]; b.scrollLeft = x / W * b.scrollWidth - b.clientWidth / 2; b.scrollTop = y / H * b.scrollHeight - b.clientHeight / 2; }); };
+ svg.innerHTML = `<defs><radialGradient id="sea" cx="50%" cy="45%"><stop offset="0" stop-color="#0d2a52"/><stop offset="1" stop-color="#06122a"/></radialGradient></defs><path d="${path({type: 'Sphere'})}" fill="url(#sea)" stroke="var(--cyan)" stroke-opacity=".5" class="ns"/><path d="${path(d3.geoGraticule10())}" fill="none" stroke="var(--cyan)" stroke-opacity=".12" class="ns"/>` +
+  WORLD.map(f => `<path d="${path(f)}" class="land ns" ${f === tgt ? 'id="tgt"' : ''}/>`).join('') + '<g id="ov"></g>';
+ let vb = {x: 0, y: 0, w: W, h: H}, pinXY = null, ll = null, locked = false, result = null;
+ const k = () => W / vb.w;
+ const clampVB = () => { vb.w = clamp(vb.w, W / MAXZ, W); vb.h = vb.w * H / W; vb.x = clamp(vb.x, 0, W - vb.w); vb.y = clamp(vb.y, 0, H - vb.h); };
+ const overlays = () => { const s = 1 / k(); let o = '';
+  if (result && result.line) o += `<path d="${path({type: 'LineString', coordinates: result.line})}" fill="none" stroke="var(--pink)" stroke-width="3" stroke-dasharray="6 5" class="ns"/>`;
+  if (result && result.dot) { const [x, y] = proj(result.dot); o += `<g transform="translate(${x},${y}) scale(${s})"><circle r="9" fill="var(--good)" stroke="#fff" stroke-width="2.5"/><circle r="20" class="pulse g"/></g>`; }
+  if (pinXY) o += `<g transform="translate(${pinXY[0]},${pinXY[1]}) scale(${s})"><circle r="16" class="pulse"/><path d="M0 0c-6-10-12-14-12-21a12 12 0 0 1 24 0c0 7-6 11-12 21z" fill="var(--pink)" stroke="#fff" stroke-width="2"/><circle cy="-21" r="4.5" fill="#fff"/></g>`;
+  $('#ov').innerHTML = o; };
+ const apply = () => { clampVB(); svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); $('#zl').textContent = (Math.round(k() * 10) / 10) + '×'; overlays(); };
+ const toSvg = (cx, cy) => { const b = svg.getBoundingClientRect(); return [vb.x + (cx - b.left) / b.width * vb.w, vb.y + (cy - b.top) / b.height * vb.h]; };
+ const zoomAt = (px, py, f) => { const nw = clamp(vb.w / f, W / MAXZ, W); vb.x = px - (px - vb.x) * nw / vb.w; vb.y = py - (py - vb.y) * nw / vb.w; vb.w = nw; apply(); };
+ const fitTo = pts => { const xy = pts.map(p => proj(p)); let x0 = Math.min(...xy.map(p => p[0])), x1 = Math.max(...xy.map(p => p[0])), y0 = Math.min(...xy.map(p => p[1])), y1 = Math.max(...xy.map(p => p[1]));
+  const pad = 40, w = Math.max(x1 - x0 + pad * 2, (y1 - y0 + pad * 2) * W / H, W / 8); vb.w = Math.min(W, w); vb.h = vb.w * H / W; vb.x = (x0 + x1) / 2 - vb.w / 2; vb.y = (y0 + y1) / 2 - vb.h / 2; apply(); };
+ apply();
+ // pointer handling: one finger drags, two pinch, a still tap drops the pin
+ const pts = new Map(); let moved = false, start = null, pinch = null;
+ svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { moved = false; start = [e.clientX, e.clientY]; } if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = true; } });
+ svg.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); const b = svg.getBoundingClientRect();
+  if (pts.size === 1) { if (!moved && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) moved = true; if (moved) { vb.x -= (e.clientX - prev[0]) * vb.w / b.width; vb.y -= (e.clientY - prev[1]) * vb.h / b.height; apply(); } }
+  else if (pts.size === 2 && pinch) { const [a, c] = [...pts.values()]; const d = Math.hypot(a[0] - c[0], a[1] - c[1]); const m = toSvg((a[0] + c[0]) / 2, (a[1] + c[1]) / 2); zoomAt(m[0], m[1], d / pinch); pinch = d; } });
+ const up = e => { const was = pts.has(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (was && pts.size === 0 && !moved && !locked && e.type === 'pointerup') { const p = toSvg(e.clientX, e.clientY), g = proj.invert(p);
+   if (g && d3.geoContains({type: 'Sphere'}, g)) { ll = g; pinXY = proj(g); overlays(); $('#lock').disabled = false; $('#mh').textContent = 'Pin dropped · tap elsewhere to move it'; } } };
+ svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+ svg.addEventListener('wheel', e => { e.preventDefault(); const p = toSvg(e.clientX, e.clientY); zoomAt(p[0], p[1], e.deltaY < 0 ? 1.3 : 1 / 1.3); }, {passive: false});
+ $('#zin').onclick = () => zoomAt(pinXY ? pinXY[0] : vb.x + vb.w / 2, pinXY ? pinXY[1] : vb.y + vb.h / 2, 1.8);
+ $('#zout').onclick = () => zoomAt(vb.x + vb.w / 2, vb.y + vb.h / 2, 1 / 1.8);
+ $('#zfit').onclick = () => { vb = {x: 0, y: 0, w: W, h: H}; apply(); };
  $('#lock').onclick = () => { locked = true; $('#lock').disabled = true; $('#mh').textContent = '';
   let km, near, inside = false;
   if (tgt) { inside = d3.geoContains(tgt, ll); near = ll; km = 0;
    if (!inside) { let best = 9; const walk = c => { if (typeof c[0] === 'number') { const d = d3.geoDistance(ll, c); if (d < best) { best = d; near = c; } } else c.forEach(walk); }; walk(tgt.geometry.coordinates); km = Math.round(best * 6371); }
    const t = $('#tgt'); t.classList.add('hit'); t.parentNode.insertBefore(t, $('#ov'));
-  } else { near = point; km = Math.round(d3.geoDistance(ll, point) * 6371); const [x, y] = proj(point);
-   $('#ov').insertAdjacentHTML('beforeend', `<g transform="translate(${x},${y})"><circle r="9" fill="var(--good)" stroke="#fff" stroke-width="2.5"/><circle r="20" class="pulse g"/></g>`); }
-  if (km > 0) $('#ov').insertAdjacentHTML('afterbegin', `<path d="${path({type: 'LineString', coordinates: [ll, near]})}" fill="none" stroke="var(--pink)" stroke-width="3" stroke-dasharray="6 5"/>`);
+   result = {line: km > 0 ? [ll, near] : null};
+  } else { near = point; km = Math.round(d3.geoDistance(ll, point) * 6371); result = {dot: point, line: km > 0 ? [ll, point] : null}; }
+  fitTo(km > 0 ? [ll, near] : [ll]);
   ctx.done(score(km, inside), msg(km, inside)); };
 }
 
@@ -276,31 +305,42 @@ M['maths.angle'] = {name:'Draw the angle', how:'Drag the arm to an exact angle.'
  $('#lock').onclick = () => { locked = true; $('#lock').disabled = true; draw(true); const err = Math.abs(a - tgt); const ar = $('#ar'); ar.style.visibility = 'visible'; ar.textContent = a + '°';
   ctx.done(100 - err * 3, err === 0 ? `Perfect — exactly ${tgt}°!` : `You drew <b>${a}°</b>, ${err}° off. The target is shown in green.`); };
 }};
-M['maths.target'] = {name:'Target number', how:'Combine numbers to hit a target.', run(el, ctx) {
- const r = ctx.r; let nums, target;
- for (let k = 0; k < 400; k++) { nums = [...Array(4)].map(() => 1 + Math.floor(r() * 10)).concat([[25, 50, 75, 100][Math.floor(r() * 4)], 1 + Math.floor(r() * 10)]);
-  let pool = shuffle(nums, r), v = pool[0]; const steps = 2 + Math.floor(r() * 3);
-  for (let s = 1; s <= steps; s++) { const n = pool[s], op = Math.floor(r() * 4); const c = [v + n, v - n, v * n, v % n === 0 ? v / n : -1][op]; if (c > 0) v = c; }
-  if (v >= 101 && v <= 999 && !nums.includes(v)) { target = v; break; } }
- if (!target) { nums = [3, 6, 7, 8, 50, 2]; target = 384; }
- ctx.title(`Make ${target}`, 'Tap a number, an operation, then another number. Results become new numbers. Get as close as you can — each one away costs 4 points.');
- let tiles = nums.map((v, i) => ({v, id: i})), hist = [], sel = null, op = null, nid = 10;
- el.innerHTML = `<div class="target-num">${target}</div><div class="tiles" id="tt"></div><div class="ops" id="to">${['+', '−', '×', '÷'].map(o => `<button class="opb" data-o="${o}">${o}</button>`).join('')}</div><div class="toast" id="tm"></div><div class="steps" id="ts"></div><div class="row end"><button class="btn ghost" id="tu" type="button">Undo</button><button class="btn" id="lock">Lock in closest</button></div>`;
- const draw = () => { const best = tiles.reduce((a, b) => Math.abs(b.v - target) < Math.abs(a.v - target) ? b : a);
-  $('#tt').innerHTML = tiles.map(t => `<button class="tile ${sel === t.id ? 'sel' : ''} ${t.id === best.id ? 'best' : ''} ${t.id >= 10 ? 'made' : ''}" data-id="${t.id}">${t.v}</button>`).join('');
+M['maths.target'] = {name:'Target number', how:'Combine six numbers to hit a tricky target.', run(el, ctx) {
+ const r = ctx.r;
+ // values reachable from a number set using at most `depth` operations (each op merges two numbers)
+ const reach = (ns, depth) => { const out = new Set(ns); const go = (arr, d) => { if (!d) return; for (let i = 0; i < arr.length; i++) for (let j = 0; j < arr.length; j++) { if (i === j) continue; const a = arr[i], b = arr[j];
+   for (const v of [a + b, a - b, a * b, b && a % b === 0 ? a / b : -1]) { if (v > 0 && Number.isInteger(v)) { out.add(v); go(arr.filter((_, k) => k !== i && k !== j).concat(v), d - 1); } } } }; go(ns, depth); return out; };
+ let nums, target;
+ for (let k = 0; k < 600 && !target; k++) {
+  const bigs = shuffle([25, 50, 75, 100], r).slice(0, r() < .5 ? 1 : 2);
+  nums = [...Array(6 - bigs.length)].map(() => 1 + Math.floor(r() * 10)).concat(bigs);
+  let pool = shuffle(nums, r), v = pool[0], ops = 0, mul = false; const steps = 3 + Math.floor(r() * 3);
+  for (let s = 1; s <= steps && s < pool.length; s++) { const n = pool[s], op = Math.floor(r() * 4); const c = [v + n, v - n, v * n, v % n === 0 ? v / n : -1][op]; if (c > 0 && c < 5000) { v = c; ops++; if (op >= 2) mul = true; } }
+  if (ops >= 3 && mul && v >= 201 && v <= 999 && v % 25 !== 0 && !reach(nums, 2).has(v)) target = v;
+ }
+ if (!target) { nums = [4, 7, 9, 3, 75, 2]; target = 593; }
+ ctx.title(`Make ${target}`, 'Use the six numbers with + − × ÷ to hit the target. You have 2 minutes. Each number can be used once, results become new numbers, and each one away from the target costs 5 points.');
+ let tiles = nums.map((v, i) => ({v, id: i})), hist = [], sel = null, op = null, nid = 10, over = false;
+ el.innerHTML = `${tbar(120)}<div class="target-num">${target}</div><div class="tiles" id="tt"></div><div class="ops" id="to">${['+', '−', '×', '÷'].map(o => `<button class="opb" data-o="${o}">${o}</button>`).join('')}</div><div class="toast" id="tm"></div><div class="steps" id="ts"></div><div class="row end"><button class="btn ghost" id="tu" type="button">Undo</button><button class="btn" id="lock">Lock in closest</button></div>`;
+ const best = () => tiles.reduce((a, b) => Math.abs(b.v - target) < Math.abs(a.v - target) ? b : a);
+ const draw = () => { const bt = best();
+  $('#tt').innerHTML = tiles.map(t => `<button class="tile ${sel === t.id ? 'sel' : ''} ${t.id === bt.id ? 'best' : ''} ${t.id >= 10 ? 'made' : ''}" data-id="${t.id}">${t.v}</button>`).join('');
   $('#to').querySelectorAll('.opb').forEach(b => b.classList.toggle('sel', b.dataset.o === op));
   $('#ts').innerHTML = hist.map(h => `<span>${esc(h.txt)}</span>`).join('');
   $('#tt').querySelectorAll('.tile').forEach(b => b.onclick = () => tap(+b.dataset.id)); };
  const msg = t => { $('#tm').textContent = t; setTimeout(() => { if ($('#tm') && $('#tm').textContent === t) $('#tm').textContent = ''; }, 1600); };
- const tap = id => { if (sel === null || op === null) { sel = sel === id ? null : id; op = null; return draw(); } if (id === sel) { sel = null; op = null; return draw(); }
+ const tap = id => { if (over) return; if (sel === null || op === null) { sel = sel === id ? null : id; op = null; return draw(); } if (id === sel) { sel = null; op = null; return draw(); }
   const a = tiles.find(t => t.id === sel), b = tiles.find(t => t.id === id); let v;
   if (op === '+') v = a.v + b.v; if (op === '−') v = a.v - b.v; if (op === '×') v = a.v * b.v; if (op === '÷') v = b.v && a.v % b.v === 0 ? a.v / b.v : NaN;
   if (!(v > 0) || !Number.isInteger(v)) { msg(op === '÷' ? 'Must divide exactly' : 'Results must be positive'); return; }
-  hist.push({tiles: tiles.slice(), txt: `${a.v} ${op} ${b.v} = ${v}`}); tiles = tiles.filter(t => t.id !== a.id && t.id !== b.id).concat({v, id: nid++}); sel = null; op = null; draw(); };
- $('#to').querySelectorAll('.opb').forEach(b => b.onclick = () => { if (sel === null) return msg('Pick a number first'); op = b.dataset.o; draw(); });
- $('#tu').onclick = () => { const h = hist.pop(); if (h) { tiles = h.tiles; sel = null; op = null; draw(); } };
- $('#lock').onclick = () => { disableAll(el); const best = tiles.reduce((a, b) => Math.abs(b.v - target) < Math.abs(a.v - target) ? b : a); const d = Math.abs(best.v - target);
-  ctx.done(100 - d * 4, d === 0 ? `Nailed it — exactly ${target}.` : `Your closest was <b>${best.v}</b>, ${d} away from ${target}.`); };
+  hist.push({tiles: tiles.slice(), txt: `${a.v} ${op} ${b.v} = ${v}`}); tiles = tiles.filter(t => t.id !== a.id && t.id !== b.id).concat({v, id: nid++}); sel = null; op = null; draw();
+  if (v === target) finish(); };
+ const finish = () => { if (over) return; over = true; stop(); disableAll(el); const bt = best(), d = Math.abs(bt.v - target);
+  ctx.done(100 - d * 5, d === 0 ? `Nailed it: exactly ${target}.` : `Your closest was <b>${bt.v}</b>, ${d} away from ${target}.`); };
+ $('#to').querySelectorAll('.opb').forEach(b => b.onclick = () => { if (over) return; if (sel === null) return msg('Pick a number first'); op = b.dataset.o; draw(); });
+ $('#tu').onclick = () => { if (over) return; const h = hist.pop(); if (h) { tiles = h.tiles; sel = null; op = null; draw(); } };
+ $('#lock').onclick = finish;
+ const stop = timer(el, 120, finish);
  draw();
 }};
 M['maths.sprint'] = {name:'Mental maths sprint', how:'As many sums as you can in 60 seconds.', run(el, ctx) {
@@ -453,6 +493,44 @@ M['sport.replay'] = {name:'Archive replay', how:'Name the famous match from a re
   if (tries >= 3) { over = true; $('#op').querySelectorAll('.opt').forEach(x => { x.disabled = true; if (opts[+x.dataset.i] === m) x.classList.add('ok'); }); return ctx.done(0, `It was <b>${esc(m.n)}</b>.`); }
   $('#cl').innerHTML = m.clues.slice(0, tries).map(c => `<div class="clue"><b>Clue</b> ${esc(c)}</div>`).join(''); });
 }};
+/* reaction test: red → green, three tries, harsh scoring */
+M['sport.reaction'] = {name:'Reaction test', how:'Hit the button the instant it turns green.', run(el, ctx) {
+ ctx.title('Reaction test', 'Tap the button to start. Wait while it\'s red, then hit it the instant it turns green. Three tries. 170 ms or faster scores 100, 420 ms or slower scores 0, and jumping the gun scores 0 for that try.');
+ const tries = []; let state = 'idle', t0 = 0, tm = null, over = false;
+ el.innerHTML = `<div class="rx"><button class="rxb idle" id="rxb" type="button"><span id="rxt">Tap to start</span><small id="rxs">Try 1 of 3</small></button></div><div class="rxlog" id="rxl"></div>`;
+ const sc = ms => ms < 100 ? 0 : clamp((420 - ms) / 250 * 100, 0, 100);
+ const btn = $('#rxb');
+ const set = (st, txt, sub) => { state = st; btn.className = 'rxb ' + st; $('#rxt').textContent = txt; $('#rxs').textContent = sub || ''; };
+ const log = () => { $('#rxl').innerHTML = [0, 1, 2].map(i => { const t = tries[i]; return `<div class="${t && t.ms == null ? 'bad' : ''}"><span>Try ${i + 1}</span><b>${!t ? '—' : t.ms == null ? 'Too soon' : Math.round(t.ms) + ' ms'}</b><em>${t ? Math.round(t.pts) + ' pts' : ''}</em></div>`; }).join(''); };
+ const arm = () => { set('wait', 'Wait for green…', `Try ${tries.length + 1} of 3`); tm = setTimeout(() => { if (!el.isConnected) return; set('go', 'TAP!'); t0 = performance.now(); }, 1500 + Math.random() * 3000); };
+ const next = () => { log();
+  if (tries.length >= 3) { over = true; const avg = tries.reduce((a, t) => a + t.pts, 0) / 3, good = tries.filter(t => t.ms != null && t.ms >= 100), best = good.length ? Math.round(Math.min(...good.map(t => t.ms))) : null;
+   set('done', best ? `Best ${best} ms` : 'No valid tries'); btn.disabled = true;
+   return ctx.done(avg, `Your times: ${tries.map(t => t.ms == null ? 'false start' : Math.round(t.ms) + ' ms' + (t.ms < 100 ? ' (too fast to be a reaction)' : '')).join(', ')}. Score = average of your three tries.`); }
+  set('idle', 'Tap for next try', `Try ${tries.length + 1} of 3`); };
+ const press = e => { if (e && e.cancelable) e.preventDefault(); if (over) return;
+  if (state === 'idle') arm();
+  else if (state === 'wait') { clearTimeout(tm); tries.push({ms: null, pts: 0}); set('early', 'Too soon!'); state = 'pause'; setTimeout(next, 1000); }
+  else if (state === 'go') { const ms = performance.now() - t0; tries.push({ms, pts: sc(ms)}); set('hit', Math.round(ms) + ' ms', Math.round(sc(ms)) + ' pts'); state = 'pause'; setTimeout(next, 1000); } };
+ btn.addEventListener('pointerdown', press);
+ const kd = e => { if (!el.isConnected) return document.removeEventListener('keydown', kd); if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } };
+ document.addEventListener('keydown', kd);
+ btn.addEventListener('click', e => e.preventDefault());
+ log(); btn.focus({preventScroll: true});
+}};
+
+/* mystery person: clues sharpen from a blur, hardest first */
+const mystery = (pool, kind) => function (el, ctx) {
+ const [name, al, cl] = ctx.pick(pool);
+ ctx.title(`Mystery ${kind}`, 'Each clue sharpens into view, hardest first. Name them early for more points.');
+ const vis = `<div class="mys" id="mys"><div class="scan"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="44" r="24"/><path d="M14 116c4-30 22-44 46-44s42 14 46 44z"/></svg><i></i></div><div><b>Identity scan</b><span id="mysp">25%</span></div></div>`;
+ clues(el, ctx, {vis, clues: cl, word: 'Clue', scores: [100, 75, 50, 25], answer: name, placeholder: 'Type a name…', list: pool.map(p => p[0]).sort(), accept: acceptor(name, al),
+  onReveal: n => { const m = $('#mys'); if (m) { m.style.setProperty('--blur', Math.max(0, (4 - n) * 3) + 'px'); $('#mysp').textContent = (n * 25) + '%'; } }});
+};
+M['sport.mystery'] = {name:'Mystery athlete', how:'Identify a sports star from sharpening clues.', run: mystery(D.SPORT_PEOPLE, 'athlete')};
+M['ent.mystery'] = {name:'Mystery star', how:'Identify a famous entertainer from sharpening clues.', run: mystery(D.ENT_PEOPLE, 'star')};
+M['sci.mystery'] = {name:'Mystery scientist', how:'Identify a great scientist from sharpening clues.', run: mystery(D.SCI_PEOPLE, 'scientist')};
+
 M['sport.jargon'] = {name:'Speak the sport', how:'Name the sport from its jargon.', run(el, ctx) {
  const pick = ctx.sample(D.JARGON, 5), sports = [...new Set(D.JARGON.map(j => j[1]))];
  ctx.title('Which sport is this?', 'Three bits of jargon — name the sport. Five rounds, 45 seconds, 20 points each.');
