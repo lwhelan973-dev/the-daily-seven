@@ -777,22 +777,22 @@ async function landmarkPhoto(title) {
 }
 M['geo.street'] = {name:'Landmark drop', how:'Spot a famous landmark from a photo, then pin it on the map.', async run(el, ctx) {
  const first = ctx.pick(D.LANDMARKS), cands = [first, ...shuffle(D.LANDMARKS.filter(x => x !== first), ctx.r).slice(0, 2)];
- ctx.title('Where is this landmark?', 'Pin it on the map. Within 25 km scores 100, then you lose a point for every 15 km further. Stuck? Reveal the continent, but your max drops to 75.');
+ ctx.title('Where is this landmark?', 'Pin it on the map. Within 50 km scores 100, then you lose a point for every 30 km further. Stuck? Reveal the continent, but your max drops to 80.');
  el.innerHTML = '<div class="board photo"><p class="small" style="padding:40px;text-align:center">Loading the photo…</p></div>';
  let lm = null, ph = null;
  let why = '';
  for (const c of cands) { try { ph = await landmarkPhoto(c[0]); lm = c; break; } catch (e) { why = String(e && e.message || e); console.warn('Landmark photo failed for', c[0], e); } if (!el.isConnected) return; }
  if (!el.isConnected) return;
  if (!lm) { streetRound(el, ctx); el.insertAdjacentHTML('afterbegin', `<p class="small" style="color:var(--mid)">The landmark photos couldn't load on this connection, so here's a street scene instead.${why ? ` <span style="opacity:.6">(${esc(why.slice(0, 140))})</span>` : ''}</p>`); return; }
- const [, nm, lat, lon, rad, cont] = lm; let cap = 100;
+ const [, nm, lat, lon, rad, cont] = lm, R = Math.max(50, rad); let cap = 100;
  el.innerHTML = `<figure class="board photo"><img src="${esc(ph.src)}" alt="A famous landmark. Where is it?"></figure>
   <p class="credit" id="lmc">Photo: ${esc(ph.artist)} · ${ph.licUrl ? `<a href="${esc(ph.licUrl)}" target="_blank" rel="noopener">${esc(ph.lic)}</a>` : esc(ph.lic)} · Wikimedia Commons</p>
-  <div class="row"><button class="btn ghost" id="lmh" type="button">Show continent · max 75</button><span class="small" id="lmt"></span></div><div id="mp"></div>`;
- $('#lmh').onclick = () => { cap = 75; $('#lmh').disabled = true; $('#lmt').innerHTML = `It's in <b>${esc(cont)}</b>.`; };
+  <div class="row"><button class="btn ghost" id="lmh" type="button">Show continent · max 80</button><span class="small" id="lmt"></span></div><div id="mp"></div>`;
+ $('#lmh').onclick = () => { cap = 80; $('#lmh').disabled = true; $('#lmt').innerHTML = `It's in <b>${esc(cont)}</b>.`; };
  mapPin($('#mp'), {...ctx, done: (sc, m) => { $('#lmh').disabled = true; if (ph.page) $('#lmc').insertAdjacentHTML('beforeend', ` · <a href="${esc(ph.page)}" target="_blank" rel="noopener">Photo source</a>`);
-   ctx.done(sc * cap / 100, m + (cap < 100 ? ' You revealed the continent, so the max was 75.' : '')); }},
-  {point: [lon, lat], score: km => km <= rad ? 100 : 100 - (km - rad) / 15,
-   msg: km => km <= rad ? `Spot on: that's <b>${esc(nm)}</b>.` : `That's <b>${esc(nm)}</b> (the green dot). You were ${km.toLocaleString()} km away.`});
+   ctx.done(sc * cap / 100, m + (cap < 100 ? ' You revealed the continent, so the max was 80.' : '')); }},
+  {point: [lon, lat], score: km => km <= R ? 100 : 100 - (km - R) / 30,
+   msg: km => km <= R ? `Spot on: that's <b>${esc(nm)}</b>.` : `That's <b>${esc(nm)}</b> (the green dot). You were ${km.toLocaleString()} km away.`});
 }};
 
 /* ================= HIGHER OR LOWER (country areas) ================= */
