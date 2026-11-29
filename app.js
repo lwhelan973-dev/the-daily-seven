@@ -726,7 +726,7 @@ function streetSVG(p, r, show) {
  s += show > 1 ? `<rect x="4" y="2" width="68" height="18" rx="2" fill="#fff" stroke="#c8393b"/><text x="38" y="15.5" text-anchor="middle" font-size="12" font-family="Arial,'Noto Sans',sans-serif" font-weight="700" fill="#c8393b">${esc(price)}</text></g>` : `<rect x="4" y="2" width="68" height="18" rx="2" fill="#2a3a4a" stroke="#8aa" stroke-dasharray="3 2"/><text x="38" y="15" text-anchor="middle" font-size="10.5" font-family="Arial,sans-serif" fill="#cfe">? price</text></g>`;
  return `<svg viewBox="0 0 640 320" role="img" aria-label="A drawn street scene">${s}</svg>`;
 }
-M['geo.street'] = {name:'Street view', how:'Work out where a street is from the clues, then pin it.', run(el, ctx) {
+function streetRound(el, ctx) {
  const p = ctx.pick(D.STREET), name = p[0], seed = ctx.r() * 1e9 | 0, display = name === 'United States of America' ? 'the United States' : name;
  ctx.title('Where in the world is this street?', 'Study the scene: which side cars drive on, road-line colours, number plates and plants. Peek at the street sign (max 85 pts) or the shop price (max 70) if you need more help. Pin inside the right country for the max; every 20 km away costs a point.');
  let show = 0, cap = 100;
@@ -738,6 +738,42 @@ M['geo.street'] = {name:'Street view', how:'Work out where a street is from the 
  mapPin($('#mp'), {...ctx, done: (sc, m) => { show = 2; draw(); $('#sv1').disabled = $('#sv2').disabled = true; ctx.done(sc * cap / 100, m + (cap < 100 ? ` You used clues, so the max was ${cap}.` : '')); }},
   {feature: name, score: (km, inside) => inside ? 100 : 100 - km / 20,
    msg: (km, inside) => inside ? `Nailed it — this street is in <b>${esc(display)}</b>.` : `This street is in <b>${esc(display)}</b> (highlighted). You were ${km.toLocaleString()} km from its border.`});
+}
+
+
+/* ================= LANDMARK DROP: real photo from Wikimedia Commons ================= */
+const inertText = h => { try { return (new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+async function landmarkPhoto(title) {
+ const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+ try {
+  const a = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(title)}`, {signal: ctl.signal})).json();
+  const file = a && a.query && a.query.pages && a.query.pages[0] && a.query.pages[0].pageimage; if (!file || /\.svg$/i.test(file)) throw new Error('no photo');
+  const b = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&titles=${encodeURIComponent('File:' + file)}`, {signal: ctl.signal})).json();
+  const pg = b && b.query && b.query.pages && b.query.pages[0], ii = pg && pg.imageinfo && pg.imageinfo[0];
+  if (!ii || !/^https:\/\/upload\.wikimedia\.org\//.test(ii.thumburl || '')) throw new Error('no image info');
+  const md = ii.extmetadata || {}, v = k => md[k] && md[k].value;
+  await new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = ii.thumburl; ctl.signal.addEventListener('abort', no); });
+  const licUrl = /^https?:\/\//.test(v('LicenseUrl') || '') ? v('LicenseUrl') : '';
+  return {src: ii.thumburl, page: /^https:\/\/commons\.wikimedia\.org\//.test(ii.descriptionurl || '') ? ii.descriptionurl : '', artist: inertText(v('Artist')).slice(0, 80) || 'Unknown photographer', lic: inertText(v('LicenseShortName')).slice(0, 40) || 'Free licence', licUrl};
+ } finally { clearTimeout(to); }
+}
+M['geo.street'] = {name:'Landmark drop', how:'Spot a famous landmark from a photo, then pin it on the map.', async run(el, ctx) {
+ const first = ctx.pick(D.LANDMARKS), cands = [first, ...shuffle(D.LANDMARKS.filter(x => x !== first), ctx.r).slice(0, 2)];
+ ctx.title('Where is this landmark?', 'Pin it on the map. Within 25 km scores 100, then you lose a point for every 15 km further. Stuck? Reveal the continent, but your max drops to 75.');
+ el.innerHTML = '<div class="board photo"><p class="small" style="padding:40px;text-align:center">Loading the photo…</p></div>';
+ let lm = null, ph = null;
+ for (const c of cands) { try { ph = await landmarkPhoto(c[0]); lm = c; break; } catch (e) {} if (!el.isConnected) return; }
+ if (!el.isConnected) return;
+ if (!lm) return streetRound(el, ctx);
+ const [, nm, lat, lon, rad, cont] = lm; let cap = 100;
+ el.innerHTML = `<figure class="board photo"><img src="${esc(ph.src)}" alt="A famous landmark. Where is it?"></figure>
+  <p class="credit" id="lmc">Photo: ${esc(ph.artist)} · ${ph.licUrl ? `<a href="${esc(ph.licUrl)}" target="_blank" rel="noopener">${esc(ph.lic)}</a>` : esc(ph.lic)} · Wikimedia Commons</p>
+  <div class="row"><button class="btn ghost" id="lmh" type="button">Show continent · max 75</button><span class="small" id="lmt"></span></div><div id="mp"></div>`;
+ $('#lmh').onclick = () => { cap = 75; $('#lmh').disabled = true; $('#lmt').innerHTML = `It's in <b>${esc(cont)}</b>.`; };
+ mapPin($('#mp'), {...ctx, done: (sc, m) => { $('#lmh').disabled = true; if (ph.page) $('#lmc').insertAdjacentHTML('beforeend', ` · <a href="${esc(ph.page)}" target="_blank" rel="noopener">Photo source</a>`);
+   ctx.done(sc * cap / 100, m + (cap < 100 ? ' You revealed the continent, so the max was 75.' : '')); }},
+  {point: [lon, lat], score: km => km <= rad ? 100 : 100 - (km - rad) / 15,
+   msg: km => km <= rad ? `Spot on: that's <b>${esc(nm)}</b>.` : `That's <b>${esc(nm)}</b> (the green dot). You were ${km.toLocaleString()} km away.`});
 }};
 
 /* ================= HIGHER OR LOWER (country areas) ================= */
