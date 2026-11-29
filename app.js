@@ -843,8 +843,8 @@ function start() {
  practice = false; PR = null; load(); head(-1); const n = S.scores.length;
  card(`<div class="hero"><div class="hero-t"><p class="kicker">Daily challenge · No. ${NUM}</p><h1>Seven games.<br><span>Never the same day twice.</span></h1>
   <p class="lede">Today's line-up has been generated from ${Object.keys(M).length} different mini-games. One shot each, up to 100 points a round.</p>
-  <div class="row"><button class="btn" id="go">${n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button><a class="btn ghost" href="#practice">Practice · unlimited</a><a class="link" href="#lab">Game lab</a></div></div>
-  <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n ? 'points so far' : 'games today')}</div></div>
+  <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button><a class="btn ghost" href="#practice">Practice · unlimited</a><a class="link" href="#lab">Game lab</a></div></div>
+  <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n >= 7 ? 'points today' : n ? 'points so far' : 'games today')}</div></div>
   <div class="line">${LINE.map((k, i) => { const c = CATS[i], m = M[k], sc = S.scores[i]; return `<div class="li" style="--c:${col(c.id)}">${icon(c.id)}<div><span>${esc(c.name)}</span><b>${esc(m.name)}</b><em>${esc(m.how)}</em></div>${sc != null ? `<strong>${sc}</strong>` : ''}</div>`; }).join('')}</div>`);
  $('#go').onclick = () => round(S.scores.length);
 }
@@ -922,7 +922,7 @@ function results() {
   <div class="bars">${LINE.map((k, i) => { const c = k.split('.')[0]; return `<div class="bar" style="--c:${col(c)}"><span>${esc(M[k].name)}</span><div class="tr"><i data-w="${S.scores[i] || 0}"></i></div><b>${S.scores[i] || 0}</b></div>`; }).join('')}</div>
   <section class="lb" id="lb" hidden></section>
   ${supportBox()}
-  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
+  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(x => x.style.width = x.dataset.w + '%'));
  board(total);
  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(share + (LAST_PCT != null ? `\nBetter than ${LAST_PCT}% of players worldwide` : '')); $('#cp').textContent = 'Copied!'; } catch (e) { $('#cp').textContent = 'Copy blocked here'; } };
@@ -974,7 +974,7 @@ function prResults() {
 
 function footerSupport() { const f = document.querySelector('footer'); if (SUPPORT && f && !f.querySelector('.fs')) f.insertAdjacentHTML('beforeend', ` · <a class="fs" href="${esc(SUPPORT)}" target="_blank" rel="noopener">Support the game</a>`); }
 footerSupport();
-function route() { if (location.hash === '#practice') return practiceStart(); if (location.hash === '#lab') return lab(); practice = false; PR = null; load(); if (S.scores.length >= 7) results(); else start(); }
+function route() { if (location.hash === '#practice') return practiceStart(); if (location.hash === '#lab') return lab(); if (location.hash === '#home') return start(); practice = false; PR = null; load(); if (S.scores.length >= 7) results(); else start(); }
 window.addEventListener('hashchange', route);
 route();
 })();
