@@ -752,13 +752,27 @@ async function landmarkPhoto(title) {
    const sm = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {signal: ctl.signal})).json();
    const src = (sm && sm.originalimage && sm.originalimage.source) || ''; file = decodeURIComponent(src.split('/').pop() || ''); }
   if (!file || /\.svg$/i.test(file)) throw new Error('no photo');
-  const b = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&titles=${encodeURIComponent('File:' + file)}`, {signal: ctl.signal})).json();
-  const pg = b && b.query && b.query.pages && b.query.pages[0], ii = pg && pg.imageinfo && pg.imageinfo[0];
-  if (!ii || !/^https:\/\/upload\.wikimedia\.org\//.test(ii.thumburl || '')) throw new Error('no image info');
-  const md = ii.extmetadata || {}, v = k => md[k] && md[k].value;
-  await new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = ii.thumburl; ctl.signal.addEventListener('abort', no); });
+  // photo details: ask Wikipedia (which also serves Commons files), then Commons itself
+  const info = async host => { try { const b = await (await fetch(`https://${host}/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&titles=${encodeURIComponent('File:' + file)}`, {signal: ctl.signal})).json();
+   const pg = b && b.query && b.query.pages && b.query.pages[0]; return {ii: pg && pg.imageinfo && pg.imageinfo[0], pg}; } catch (e) { if (ctl.signal.aborted) throw e; return {}; } };
+  let r1 = await info('en.wikipedia.org'), ii = r1.ii;
+  if (!ii || !(ii.thumburl || ii.url)) { const r2 = await info('commons.wikimedia.org'); if (r2.ii) ii = r2.ii; else r1 = r2.pg ? r2 : r1; }
+  // candidate image addresses: the API's sized copy, sized copies built from the original, then the original
+  const isUp = u => /^https:\/\/upload\.wikimedia\.org\//.test(u || '');
+  let orig = ii && ii.url || '';
+  if (!isUp(orig)) orig = '';
+  const thumbs = [];
+  if (ii && isUp(ii.thumburl)) thumbs.push(ii.thumburl);
+  if (isUp(orig) && /\/commons\/[0-9a-f]\/[0-9a-f]{2}\//.test(orig)) { const m = orig.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f]\/[0-9a-f]{2})\/(.+)$/);
+   if (m) [1280, 960].forEach(w => thumbs.push(`${m[1]}/thumb/${m[2]}/${m[3]}/${w}px-${m[3]}`)); }
+  if (isUp(orig)) thumbs.push(orig);
+  if (!thumbs.length) throw new Error('no image info: ' + (r1.pg ? Object.keys(r1.pg).join(',') : 'no page') + (ii ? ' / ' + Object.keys(ii).join(',') : ''));
+  const md = (ii && ii.extmetadata) || {}, v = k => md[k] && md[k].value;
+  let src = '';
+  for (const u of [...new Set(thumbs)]) { try { await new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = u; ctl.signal.addEventListener('abort', no); }); src = u; break; } catch (e) { if (ctl.signal.aborted) throw new Error('timed out'); } }
+  if (!src) throw new Error('image blocked');
   const licUrl = /^https?:\/\//.test(v('LicenseUrl') || '') ? v('LicenseUrl') : '';
-  return {src: ii.thumburl, page: /^https:\/\/commons\.wikimedia\.org\//.test(ii.descriptionurl || '') ? ii.descriptionurl : '', artist: inertText(v('Artist')).slice(0, 80) || 'Unknown photographer', lic: inertText(v('LicenseShortName')).slice(0, 40) || 'Free licence', licUrl};
+  return {src, page: /^https:\/\/(commons|en)\.wikipedia\.org\/|^https:\/\/commons\.wikimedia\.org\//.test(ii.descriptionurl || '') ? ii.descriptionurl : '', artist: inertText(v('Artist')).slice(0, 80) || 'Unknown photographer', lic: inertText(v('LicenseShortName')).slice(0, 40) || 'Free licence', licUrl};
  } finally { clearTimeout(to); }
 }
 M['geo.street'] = {name:'Landmark drop', how:'Spot a famous landmark from a photo, then pin it on the map.', async run(el, ctx) {
@@ -769,7 +783,7 @@ M['geo.street'] = {name:'Landmark drop', how:'Spot a famous landmark from a phot
  let why = '';
  for (const c of cands) { try { ph = await landmarkPhoto(c[0]); lm = c; break; } catch (e) { why = String(e && e.message || e); console.warn('Landmark photo failed for', c[0], e); } if (!el.isConnected) return; }
  if (!el.isConnected) return;
- if (!lm) { streetRound(el, ctx); el.insertAdjacentHTML('afterbegin', `<p class="small" style="color:var(--mid)">The landmark photos couldn't load on this connection, so here's a street scene instead.${why ? ` <span style="opacity:.6">(${esc(why.slice(0, 60))})</span>` : ''}</p>`); return; }
+ if (!lm) { streetRound(el, ctx); el.insertAdjacentHTML('afterbegin', `<p class="small" style="color:var(--mid)">The landmark photos couldn't load on this connection, so here's a street scene instead.${why ? ` <span style="opacity:.6">(${esc(why.slice(0, 140))})</span>` : ''}</p>`); return; }
  const [, nm, lat, lon, rad, cont] = lm; let cap = 100;
  el.innerHTML = `<figure class="board photo"><img src="${esc(ph.src)}" alt="A famous landmark. Where is it?"></figure>
   <p class="credit" id="lmc">Photo: ${esc(ph.artist)} · ${ph.licUrl ? `<a href="${esc(ph.licUrl)}" target="_blank" rel="noopener">${esc(ph.lic)}</a>` : esc(ph.lic)} · Wikimedia Commons</p>
