@@ -746,8 +746,12 @@ const inertText = h => { try { return (new DOMParser().parseFromString(String(h 
 async function landmarkPhoto(title) {
  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
  try {
-  const a = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(title)}`, {signal: ctl.signal})).json();
-  const file = a && a.query && a.query.pages && a.query.pages[0] && a.query.pages[0].pageimage; if (!file || /\.svg$/i.test(file)) throw new Error('no photo');
+  let a = null; try { a = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(title)}`, {signal: ctl.signal})).json(); } catch (e) { if (ctl.signal.aborted) throw e; }
+  let file = a && a.query && a.query.pages && a.query.pages[0] && a.query.pages[0].pageimage;
+  if (!file) { // second route: the page summary service
+   const sm = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {signal: ctl.signal})).json();
+   const src = (sm && sm.originalimage && sm.originalimage.source) || ''; file = decodeURIComponent(src.split('/').pop() || ''); }
+  if (!file || /\.svg$/i.test(file)) throw new Error('no photo');
   const b = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&titles=${encodeURIComponent('File:' + file)}`, {signal: ctl.signal})).json();
   const pg = b && b.query && b.query.pages && b.query.pages[0], ii = pg && pg.imageinfo && pg.imageinfo[0];
   if (!ii || !/^https:\/\/upload\.wikimedia\.org\//.test(ii.thumburl || '')) throw new Error('no image info');
@@ -762,9 +766,10 @@ M['geo.street'] = {name:'Landmark drop', how:'Spot a famous landmark from a phot
  ctx.title('Where is this landmark?', 'Pin it on the map. Within 25 km scores 100, then you lose a point for every 15 km further. Stuck? Reveal the continent, but your max drops to 75.');
  el.innerHTML = '<div class="board photo"><p class="small" style="padding:40px;text-align:center">Loading the photo…</p></div>';
  let lm = null, ph = null;
- for (const c of cands) { try { ph = await landmarkPhoto(c[0]); lm = c; break; } catch (e) {} if (!el.isConnected) return; }
+ let why = '';
+ for (const c of cands) { try { ph = await landmarkPhoto(c[0]); lm = c; break; } catch (e) { why = String(e && e.message || e); console.warn('Landmark photo failed for', c[0], e); } if (!el.isConnected) return; }
  if (!el.isConnected) return;
- if (!lm) return streetRound(el, ctx);
+ if (!lm) { streetRound(el, ctx); el.insertAdjacentHTML('afterbegin', `<p class="small" style="color:var(--mid)">The landmark photos couldn't load on this connection, so here's a street scene instead.${why ? ` <span style="opacity:.6">(${esc(why.slice(0, 60))})</span>` : ''}</p>`); return; }
  const [, nm, lat, lon, rad, cont] = lm; let cap = 100;
  el.innerHTML = `<figure class="board photo"><img src="${esc(ph.src)}" alt="A famous landmark. Where is it?"></figure>
   <p class="credit" id="lmc">Photo: ${esc(ph.artist)} · ${ph.licUrl ? `<a href="${esc(ph.licUrl)}" target="_blank" rel="noopener">${esc(ph.lic)}</a>` : esc(ph.lic)} · Wikimedia Commons</p>
