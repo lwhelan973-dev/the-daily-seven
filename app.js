@@ -29,7 +29,7 @@ const CATS = [
  {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common']},
  {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common']},
  {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare']},
- {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare']}];
+ {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare','body']}];
 /* new games join the daily line-up from No. 334 (30 Nov 2026); earlier days keep their original line-ups */
 const NEW_FROM = 333;
 CATS.forEach(c => c.all = c.modes.concat(c.add));
@@ -531,16 +531,16 @@ M['sport.reaction'] = {name:'Reaction test', how:'Hit the button the instant it 
 }};
 
 /* mystery person: clues sharpen from a blur, hardest first */
-const mystery = (pool, kind) => function (el, ctx) {
+const mystery = (pool, kind, more) => function (el, ctx) {
  const [name, al, cl] = ctx.pick(pool);
  ctx.title(`Mystery ${kind}`, 'Each clue sharpens into view, hardest first. Name them early for more points.');
  const vis = `<div class="mys" id="mys"><div class="scan"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="44" r="24"/><path d="M14 116c4-30 22-44 46-44s42 14 46 44z"/></svg><i></i></div><div><b>Identity scan</b><span id="mysp">25%</span></div></div>`;
- clues(el, ctx, {vis, clues: cl, word: 'Clue', scores: [100, 75, 50, 25], answer: name, placeholder: 'Type a name…', list: pool.map(p => p[0]).sort(), accept: acceptor(name, al),
+ clues(el, ctx, {vis, clues: cl, word: 'Clue', scores: [100, 75, 50, 25], answer: name, placeholder: 'Type a name…', list: [...new Set(pool.map(p => p[0]).concat((D.NAMES || {})[more] || []))].sort((a, b) => a.localeCompare(b)), accept: acceptor(name, al),
   onReveal: n => { const m = $('#mys'); if (m) { m.style.setProperty('--blur', Math.max(0, (4 - n) * 3) + 'px'); $('#mysp').textContent = (n * 25) + '%'; } }});
 };
-M['sport.mystery'] = {name:'Mystery athlete', how:'Identify a sports star from sharpening clues.', run: mystery(D.SPORT_PEOPLE, 'athlete')};
-M['ent.mystery'] = {name:'Mystery star', how:'Identify a famous entertainer from sharpening clues.', run: mystery(D.ENT_PEOPLE, 'star')};
-M['sci.mystery'] = {name:'Mystery scientist', how:'Identify a great scientist from sharpening clues.', run: mystery(D.SCI_PEOPLE, 'scientist')};
+M['sport.mystery'] = {name:'Mystery athlete', how:'Identify a sports star from sharpening clues.', run: mystery(D.SPORT_PEOPLE, 'athlete', 'sport')};
+M['ent.mystery'] = {name:'Mystery star', how:'Identify a famous entertainer from sharpening clues.', run: mystery(D.ENT_PEOPLE, 'star', 'ent')};
+M['sci.mystery'] = {name:'Mystery scientist', how:'Identify a great scientist from sharpening clues.', run: mystery(D.SCI_PEOPLE, 'scientist', 'sci')};
 
 M['sport.jargon'] = {name:'Speak the sport', how:'Name the sport from its jargon.', run(el, ctx) {
  const pick = ctx.sample(D.JARGON, 5), sports = [...new Set(D.JARGON.map(j => j[1]))];
@@ -576,7 +576,7 @@ M['hist.whoami'] = {name:'Who am I?', how:'Identify a historical figure from clu
  const [name, al, cl] = ctx.pick(D.FIGURES);
  const extra = ['Henry VIII', 'Charles Dickens', 'Pablo Picasso', 'Ludwig van Beethoven', 'Socrates', 'John F. Kennedy', 'Elvis Presley', 'Stephen Hawking', 'Charles Babbage', 'Thomas Edison', 'Vincent van Gogh', 'Mother Teresa', 'Simón Bolívar', 'Catherine the Great', 'Confucius', 'Martin Luther', 'Anne Frank', 'Karl Marx', 'Sigmund Freud', 'Emmeline Pankhurst', 'Wright brothers', 'Marco Polo', 'Hatshepsut', 'Akbar the Great'];
  ctx.title('Who am I?', 'Clues unlock one at a time, hardest first. Name me early for more points.');
- clues(el, ctx, {clues: cl, word: 'Clue', scores: [100, 75, 50, 25], answer: name, placeholder: 'Type a name…', list: D.FIGURES.map(f => f[0]).concat(extra).sort(), accept: acceptor(name, al)});
+ clues(el, ctx, {clues: cl, word: 'Clue', scores: [100, 75, 50, 25], answer: name, placeholder: 'Type a name…', list: [...new Set(D.FIGURES.map(f => f[0]).concat(extra, (D.NAMES || {}).hist || []))].sort((a, b) => a.localeCompare(b)), accept: acceptor(name, al)});
 }};
 M['hist.first'] = {name:'Which came first?', how:'Five head-to-heads in 50 seconds.', run(el, ctx) {
  const s = shuffle(D.EVENTS, ctx.r), pairs = [];
@@ -869,6 +869,43 @@ M['eng.connect'] = {name:'Connections', how:'Sort 16 words into four hidden grou
   msg(cnt === 3 ? 'One away…' : 'Not a group.'); const g = $('#cxg'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
   if (mistakes >= 4) return setTimeout(finish, 600); paint(); };
  paint();
+}};
+
+
+/* ================= SCIENCE: body map ================= */
+const BODY_SVG = (() => {
+ const L = [[100, 62, 100, 86, 22], [62, 98, 48, 170, 20], [48, 170, 36, 240, 16], [82, 238, 80, 330, 30], [80, 330, 82, 410, 20]];
+ const all = L.concat(L.filter(l => l[0] !== 100).map(([a, b, c, d, w]) => [200 - a, b, 200 - c, d, w]));
+ const shapes = (extra, cls) => `<g class="${cls}"><ellipse cx="100" cy="38" rx="${22 + extra}" ry="${28 + extra}"/>` +
+  `<path d="M62 92Q100 84 138 92L142 150Q136 200 134 215L140 245Q100 262 60 245L66 215Q64 200 58 150Z" stroke-width="${extra * 2}"/>` +
+  all.map(([a, b, c, d, w]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke-width="${w + extra * 2}"/>`).join('') +
+  [[33, 255], [167, 255]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${9 + extra}" ry="${15 + extra}"/>`).join('') +
+  [[78, 424], [122, 424]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${14 + extra}" ry="${8 + extra}"/>`).join('') + '</g>';
+ return shapes(1.6, 'bo1') + shapes(0, 'bo2') + '<path d="M100 92V250" class="bmid"/>';
+})();
+M['sci.body'] = {name:'Body map', how:'Pinpoint obscure body parts on a human outline.', run(el, ctx) {
+ const parts = ctx.sample(D.BODY, 3), got = []; let pi = 0;
+ ctx.title('Body map', 'Tap where each body part is. They\'re facing you, so their left is on your right, and you can see through the body. Three parts; your score is the average.');
+ const step = () => {
+  const [q, pts, fact] = parts[pi]; let pin = null, locked = false;
+  el.innerHTML = `<div class="qcount">${parts.map((_, k) => `<span class="${k < pi ? (got[k] >= 50 ? 'y' : 'n') : k === pi ? 'c' : ''}"></span>`).join('')}</div>
+   <div class="qtext big">${esc(q)}</div><div class="board bodyb"><svg id="bd" viewBox="0 0 200 440" role="img" aria-label="Outline of a human body, front view">${BODY_SVG}<g id="bov"></g></svg></div>
+   <div class="row end"><span class="small" style="margin-right:auto">Their left ↔ your right</span><button class="btn" id="lock" disabled>Lock it in</button></div><div id="bv"></div>`;
+  const svg = $('#bd');
+  const draw = (show, near) => { let o = '';
+   if (show) { pts.forEach(p => o += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--good)" stroke="#fff" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="12" class="pulse g"/>`); if (pin && near) o = `<line x1="${pin[0]}" y1="${pin[1]}" x2="${near[0]}" y2="${near[1]}" stroke="var(--pink)" stroke-width="1.6" stroke-dasharray="4 3"/>` + o; }
+   if (pin) o += `<g transform="translate(${pin[0]},${pin[1]})"><circle r="9" fill="none" stroke="var(--pink)" stroke-width="1.6"/><path d="M-13 0H-5M5 0H13M0-13V-5M0 5V13" stroke="var(--pink)" stroke-width="1.6"/><circle r="2" fill="var(--pink)"/></g>`;
+   $('#bov').innerHTML = o; };
+  svg.addEventListener('pointerdown', e => { if (locked) return; const m = svg.getScreenCTM(); if (!m) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+   pin = [clamp(p.x, 0, 200), clamp(p.y, 0, 440)]; draw(false); $('#lock').disabled = false; });
+  $('#lock').onclick = () => { if (!pin || locked) return; locked = true; $('#lock').disabled = true;
+   let near = pts[0], d = 1e9; pts.forEach(p => { const dd = Math.hypot(p[0] - pin[0], p[1] - pin[1]); if (dd < d) { d = dd; near = p; } });
+   const sc = clamp(100 - Math.max(0, d - 10) * 2.5, 0, 100); got[pi] = sc; draw(true, near);
+   $('#bv').innerHTML = `<div class="verdict" style="--v:${sc >= 70 ? 'var(--good)' : sc >= 35 ? 'var(--mid)' : 'var(--bad)'}"><div class="pts">${Math.round(sc)}<small>pts</small></div><p>${sc >= 99 ? 'Bang on.' : sc >= 70 ? 'Close.' : sc > 0 ? 'Not quite.' : 'Way off.'} ${esc(fact)}</p></div><div class="row end"><button class="btn" id="bn">${pi < 2 ? 'Next body part' : 'Finish'}</button></div>`;
+   $('#bn').onclick = () => { pi++; if (pi < 3) return step(); ctx.done(got.reduce((a, b) => a + b, 0) / 3, `Your three: ${got.map(g => Math.round(g)).join(', ')}. Score = the average.`); };
+   $('#bv').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+ };
+ step();
 }};
 
 /* ================= app shell ================= */

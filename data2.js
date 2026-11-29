@@ -133,3 +133,47 @@ window.D7.LANDMARKS = [
  ['Ha_Long_Bay','Ha Long Bay, Vietnam',20.9101,107.1839,40,'Asia'],
  ['Kinkaku-ji','Kinkaku-ji, Kyoto',35.0394,135.7292,25,'Asia'],
  ['Golden_Temple','the Golden Temple, Amritsar',31.6200,74.8765,25,'Asia']];
+/* Extra names for the guess-the-person dropdowns, so the list doesn't give the answer away */
+window.D7.NAMES = {
+ sport: "Lionel Messi|Cristiano Ronaldo|Pelé|Diego Maradona|Zinedine Zidane|Kylian Mbappé|Erling Haaland|Neymar|David Beckham|Thierry Henry|Ronaldinho|Johan Cruyff|Mohamed Salah|Wayne Rooney|Zlatan Ibrahimović|Franz Beckenbauer|Luka Modrić|Harry Kane|Michael Jordan|LeBron James|Kobe Bryant|Stephen Curry|Shaquille O'Neal|Magic Johnson|Kareem Abdul-Jabbar|Serena Williams|Venus Williams|Roger Federer|Rafael Nadal|Novak Djokovic|Andy Murray|Steffi Graf|Martina Navratilova|Billie Jean King|Naomi Osaka|Carlos Alcaraz|Usain Bolt|Carl Lewis|Jesse Owens|Mo Farah|Eliud Kipchoge|Florence Griffith-Joyner|Haile Gebrselassie|Paula Radcliffe|Sebastian Coe|Michael Phelps|Katie Ledecky|Ian Thorpe|Simone Biles|Nadia Comăneci|Muhammad Ali|Mike Tyson|Floyd Mayweather|Manny Pacquiao|Sugar Ray Leonard|Lewis Hamilton|Michael Schumacher|Ayrton Senna|Max Verstappen|Sebastian Vettel|Niki Lauda|Tiger Woods|Jack Nicklaus|Rory McIlroy|Arnold Palmer|Sachin Tendulkar|Virat Kohli|Don Bradman|Shane Warne|MS Dhoni|Brian Lara|Wayne Gretzky|Tom Brady|Babe Ruth|Shohei Ohtani|Jonah Lomu|Richie McCaw|Dan Carter|Lindsey Vonn|Shaun White|Tony Hawk|Conor McGregor|Ronda Rousey|Chris Hoy|Eddy Merckx|Lance Armstrong|Bjorn Borg|Pete Sampras|Andre Agassi|Martina Hingis".split('|'),
+ ent: "Taylor Swift|Beyoncé|Rihanna|Michael Jackson|Madonna|Elvis Presley|Freddie Mercury|David Bowie|Elton John|Lady Gaga|Ed Sheeran|Adele|Drake|Eminem|Justin Bieber|Billie Eilish|Ariana Grande|Harry Styles|Bruno Mars|Shakira|Dolly Parton|Bob Marley|Frank Sinatra|Whitney Houston|Prince|John Lennon|Paul McCartney|Mick Jagger|Celine Dion|Mariah Carey|Cher|Tina Turner|Stevie Wonder|Aretha Franklin|Kendrick Lamar|Jay-Z|Bad Bunny|Tom Hanks|Leonardo DiCaprio|Meryl Streep|Brad Pitt|Angelina Jolie|Tom Cruise|Will Smith|Denzel Washington|Morgan Freeman|Johnny Depp|Scarlett Johansson|Jennifer Lawrence|Margot Robbie|Keanu Reeves|Robert Downey Jr.|Dwayne Johnson|Jackie Chan|Bruce Lee|Marilyn Monroe|Audrey Hepburn|Charlie Chaplin|Steven Spielberg|Alfred Hitchcock|Christopher Nolan|Quentin Tarantino|Oprah Winfrey|Emma Watson|Daniel Radcliffe|Zendaya|Timothée Chalamet|Ryan Reynolds|Hugh Jackman|Nicole Kidman|Cate Blanchett|Julia Roberts|Jim Carrey|Robin Williams|Eddie Murphy|Arnold Schwarzenegger|Sylvester Stallone|Harrison Ford|Samuel L. Jackson|Al Pacino|Robert De Niro|Anthony Hopkins|Helen Mirren|Judi Dench|Ian McKellen|Walt Disney|Shah Rukh Khan|Amitabh Bachchan|Priyanka Chopra|Marlon Brando|James Dean|Grace Kelly".split('|'),
+ sci: "Albert Einstein|Isaac Newton|Charles Darwin|Marie Curie|Galileo Galilei|Nikola Tesla|Thomas Edison|Stephen Hawking|Ada Lovelace|Leonardo da Vinci|Aristotle|Pythagoras|Euclid|Hippocrates|Johannes Kepler|Tycho Brahe|Michael Faraday|James Clerk Maxwell|Niels Bohr|Max Planck|Werner Heisenberg|Erwin Schrödinger|Richard Feynman|Enrico Fermi|Ernest Rutherford|J. J. Thomson|Dmitri Mendeleev|Gregor Mendel|Rosalind Franklin|James Watson|Francis Crick|Edward Jenner|Florence Nightingale|Joseph Lister|Robert Koch|Jonas Salk|Antoine Lavoisier|Robert Boyle|John Dalton|Alfred Nobel|Benjamin Franklin|Alexander Graham Bell|Guglielmo Marconi|James Watt|Carl Linnaeus|Edwin Hubble|Carl Sagan|Neil deGrasse Tyson|Brian Cox|Bill Nye|Jane Goodall|David Attenborough|Rachel Carson|Katherine Johnson|Mae Jemison|Tim Berners-Lee|Alan Turing|Grace Hopper|J. Robert Oppenheimer|Peter Higgs|Dorothy Hodgkin|Lise Meitner|Emmy Noether|Srinivasa Ramanujan|Nicolaus Copernicus|Archimedes|Louis Pasteur|Alexander Fleming|Sigmund Freud|Ivan Pavlov|Blaise Pascal|René Descartes|Gottfried Leibniz|Leonhard Euler|Carl Friedrich Gauss|Alessandro Volta|André-Marie Ampère|Christiaan Huygens|Henrietta Leavitt|Chien-Shiung Wu|Robert Hooke|Edmond Halley|Wernher von Braun|Yuri Gagarin|Neil Armstrong|Stephen Jay Gould|Richard Dawkins|Linus Pauling|Barbara McClintock|Hedy Lamarr".split('|'),
+ hist: "Henry VIII|Charles Dickens|Pablo Picasso|Ludwig van Beethoven|Socrates|Plato|Aristotle|John F. Kennedy|Elvis Presley|Thomas Edison|Vincent van Gogh|Mother Teresa|Simón Bolívar|Catherine the Great|Confucius|Martin Luther|Anne Frank|Karl Marx|Sigmund Freud|Emmeline Pankhurst|Marco Polo|Peter the Great|Louis XIV|Marie Antoinette|Queen Elizabeth II|Charlemagne|Attila the Hun|Hannibal|Augustus|Nero|Ramesses II|Saladin|Suleiman the Magnificent|Akbar the Great|Qin Shi Huang|Kublai Khan|Ferdinand Magellan|Vasco da Gama|James Cook|Roald Amundsen|Ernest Shackleton|Edmund Hillary|Yuri Gagarin|Buzz Aldrin|Franklin D. Roosevelt|Theodore Roosevelt|Thomas Jefferson|Benjamin Franklin|Barack Obama|Margaret Thatcher|Joseph Stalin|Vladimir Lenin|Mao Zedong|Fidel Castro|Che Guevara|Mikhail Gorbachev|Malcolm X|Frederick Douglass|Sojourner Truth|Eleanor Roosevelt|Princess Diana|Michelangelo|Rembrandt|Johann Sebastian Bach|Jane Austen|Mark Twain|Leo Tolstoy|Homer|Muhammad Ali|Walt Disney|Coco Chanel|Bill Gates|Henry Ford|Alexander Graham Bell|Wright brothers|Pocahontas|Montezuma|Atahualpa|Boudica|William the Conqueror|Richard the Lionheart|Robert the Bruce|William Wallace|Oliver Cromwell|Guy Fawkes|Horatio Nelson|Duke of Wellington|Otto von Bismarck|Giuseppe Garibaldi".split('|')
+};
+/* Body map: [question, points on the front-view outline (viewBox 0 0 200 440; the person's left is on the viewer's right), fact] */
+window.D7.BODY = [
+ ['Where is the thyroid gland?',[[100,78]],'A butterfly-shaped gland at the front of the neck that controls your metabolism.'],
+ ['Where is the hyoid bone?',[[100,66]],'Under the jaw. It is the only bone not joined to any other bone.'],
+ ['Where is the larynx (voice box)?',[[100,72]],'It holds your vocal cords. The Adam’s apple is the bump at its front.'],
+ ['Where is the clavicle?',[[82,94],[118,94]],'Your collarbone: one of the most commonly broken bones.'],
+ ['Where is the sternum?',[[100,122]],'The breastbone, down the middle of the chest. Most ribs attach to it.'],
+ ['Where is the xiphoid process?',[[100,150]],'The small pointed tip at the very bottom of the breastbone.'],
+ ['Where is the thymus?',[[100,104]],'Behind the top of the breastbone. It trains immune cells and shrinks after puberty.'],
+ ['Where is the spleen?',[[130,168]],'Upper left of the abdomen, tucked behind the stomach. It filters out old red blood cells.'],
+ ['Where is the liver?',[[80,160]],'Upper right of the abdomen, under the ribs. It’s the largest organ inside the body.'],
+ ['Where is the gallbladder?',[[86,172]],'Tucked under the liver on the right. It stores bile for digesting fat.'],
+ ['Where is the pancreas?',[[106,182]],'Behind the stomach, across the upper abdomen. It makes insulin.'],
+ ['Where is the appendix?',[[80,226]],'Lower right of the abdomen, hanging off the large intestine.'],
+ ['Where are the kidneys?',[[84,188],[116,188]],'Either side of the spine just below the ribs, towards the back.'],
+ ['Where are the adrenal glands?',[[86,176],[114,176]],'They sit on top of the kidneys and make adrenaline.'],
+ ['Where is the bladder?',[[100,242]],'Low in the pelvis, behind the pubic bone. It stores urine.'],
+ ['Where is the duodenum?',[[92,184]],'The first part of the small intestine, curling round just after the stomach.'],
+ ['Where is the sigmoid colon?',[[120,232]],'The S-shaped last stretch of the large intestine, low on the left.'],
+ ['Where is the diaphragm?',[[100,152]],'The dome of muscle under the lungs. It does most of the work when you breathe.'],
+ ['Where is the patella?',[[80,330],[120,330]],'Your kneecap.'],
+ ['Where is the tibia?',[[81,372],[119,372]],'The shinbone: the bigger of the two lower-leg bones.'],
+ ['Where is the fibula?',[[72,372],[128,372]],'The thin bone on the outer side of the lower leg.'],
+ ['Where is the Achilles tendon?',[[82,408],[118,408]],'At the back of the ankle, joining the calf muscle to the heel. It’s the body’s strongest tendon.'],
+ ['Where is the femur?',[[81,285],[119,285]],'The thigh bone: the longest bone in the body.'],
+ ['Where is the humerus?',[[55,134],[145,134]],'The upper arm bone, between shoulder and elbow.'],
+ ['Where is the ulna?',[[46,205],[154,205]],'The forearm bone on the little-finger side.'],
+ ['Where is the radius?',[[38,205],[162,205]],'The forearm bone on the thumb side.'],
+ ['Where are the carpal bones?',[[36,242],[164,242]],'The eight small bones of the wrist.'],
+ ['Where is the mastoid process?',[[80,48],[120,48]],'The bony bump just behind and below the ear.'],
+ ['Where is the pituitary gland?',[[100,40]],'A pea-sized gland at the base of the brain, behind the eyes. It’s called the master gland.'],
+ ['Where are the tonsils?',[[100,57]],'At the back of the throat, one on each side.'],
+ ['Where are the carotid arteries?',[[92,76],[108,76]],'Either side of the neck, where you can feel a strong pulse.'],
+ ['Where is the femoral artery?',[[86,247],[114,247]],'In the crease of the groin at the top of the thigh.'],
+ ['Where is the deltoid muscle?',[[60,104],[140,104]],'The rounded muscle that caps the shoulder.'],
+ ['Where is the coccyx?',[[100,250]],'Your tailbone, at the very bottom of the spine.'],
+ ['Where are the metatarsals?',[[78,424],[122,424]],'The five long bones in the middle of the foot.']];
