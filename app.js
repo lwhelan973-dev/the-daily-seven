@@ -207,8 +207,10 @@ async function mapPin(el, ctx, {feature, point, score, msg}) {
  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], {type: 'Sphere'}), path = d3.geoPath(proj);
  if (path.digits) path.digits(2);
  const tgt = feature ? WORLD.find(f => f.properties.name === feature) : null;
+ let home = point ? WORLD.find(f => d3.geoContains(f, point)) : null; // the country a point target sits in
+ if (point && !home) { let best = 0.008; const walkF = f => { const w = c => { if (typeof c[0] === 'number') { const d = d3.geoDistance(point, c); if (d < best) { best = d; home = f; } } else c.forEach(w); }; w(f.geometry.coordinates); }; WORLD.forEach(walkF); } // coastal or tiny: nearest country within ~50 km
  svg.innerHTML = `<defs><radialGradient id="sea" cx="50%" cy="45%"><stop offset="0" stop-color="#0d2a52"/><stop offset="1" stop-color="#06122a"/></radialGradient></defs><path d="${path({type: 'Sphere'})}" fill="url(#sea)" stroke="var(--cyan)" stroke-opacity=".5" class="ns"/><path d="${path(d3.geoGraticule10())}" fill="none" stroke="var(--cyan)" stroke-opacity=".12" class="ns"/>` +
-  WORLD.map(f => `<path d="${path(f)}" class="land ns" ${f === tgt ? 'id="tgt"' : ''}/>`).join('') + '<g id="ov"></g>';
+  WORLD.map(f => `<path d="${path(f)}" class="land ns" ${f === tgt ? 'id="tgt"' : f === home ? 'id="home"' : ''}/>`).join('') + '<g id="ov"></g>';
  let vb = {x: 0, y: 0, w: W, h: H}, pinXY = null, ll = null, locked = false, result = null;
  const k = () => W / vb.w;
  const clampVB = () => { vb.w = clamp(vb.w, W / MAXZ, W); vb.h = vb.w * H / W; vb.x = clamp(vb.x, 0, W - vb.w); vb.y = clamp(vb.y, 0, H - vb.h); };
@@ -243,9 +245,10 @@ async function mapPin(el, ctx, {feature, point, score, msg}) {
    if (!inside) { let best = 9; const walk = c => { if (typeof c[0] === 'number') { const d = d3.geoDistance(ll, c); if (d < best) { best = d; near = c; } } else c.forEach(walk); }; walk(tgt.geometry.coordinates); km = Math.round(best * 6371); }
    const t = $('#tgt'); t.classList.add('hit'); t.parentNode.insertBefore(t, $('#ov'));
    result = {line: km > 0 ? [ll, near] : null};
-  } else { near = point; km = Math.round(d3.geoDistance(ll, point) * 6371); result = {dot: point, line: km > 0 ? [ll, point] : null}; }
+  } else { near = point; km = Math.round(d3.geoDistance(ll, point) * 6371); result = {dot: point, line: km > 0 ? [ll, point] : null};
+   if (home && d3.geoContains(home, ll)) { inside = true; const h = $('#home'); h.classList.add('hit'); h.parentNode.insertBefore(h, $('#ov')); } }
   fitTo(km > 0 ? [ll, near] : [ll]);
-  ctx.done(score(km, inside), msg(km, inside)); };
+  ctx.done(score(km, inside), msg(km, inside, home && home.properties.name)); };
 }
 
 /* flags */
@@ -551,8 +554,9 @@ M['sport.numbers'] = {name:'Stat attack', how:'Estimate a sporting number.', run
 }};
 M['sport.venue'] = {name:'Venue drop', how:'Pin a famous sporting venue on the map.', run(el, ctx) {
  const [name, sport, lat, lon] = ctx.pick(D.VENUES);
- ctx.title(`Where is ${name}?`, `${esc(sport)} venue. Drop a pin: within 30 km scores 100, then a point lost every 12 km.`);
- mapPin(el, ctx, {point: [lon, lat], score: km => km <= 30 ? 100 : 100 - (km - 30) / 12, msg: km => km <= 30 ? `Spot on — within ${km} km.` : `You were <b>${km.toLocaleString()} km</b> away. The venue is the green dot.`});
+ ctx.title(`Where is ${name}?`, `${esc(sport)} venue. Drop a pin: within 100 km scores 100, then you lose a point every 25 km. Anywhere in the right country is worth at least 70.`);
+ mapPin(el, ctx, {point: [lon, lat], score: (km, same) => Math.max(km <= 100 ? 100 : 100 - (km - 100) / 25, same ? 70 : 0),
+  msg: (km, same, country) => km <= 100 ? `Spot on — within ${km} km.` : `You were <b>${km.toLocaleString()} km</b> away. The venue is the green dot.` + (same ? ` Right country${country ? ` (${esc(country)})` : ''}, so at least 70.` : '')});
 }};
 
 /* ================= HISTORY ================= */
