@@ -23,20 +23,28 @@ function sampleK(pool, k, salt, day) { const p = permOf(pool.length, salt), n = 
 
 /* ---------------- categories & modes ---------------- */
 const CATS = [
- {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals']},
- {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction']},
- {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross']},
- {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery']},
- {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery']},
- {id:'hist', name:'History', modes:['timeline','year','whoami','first']},
- {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery']}];
+ {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals'], add:['street','higher','rare']},
+ {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction'], add:['chain']},
+ {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross'], add:['connect']},
+ {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common']},
+ {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common']},
+ {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare']},
+ {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare']}];
+/* new games join the daily line-up from No. 334 (30 Nov 2026); earlier days keep their original line-ups */
+const NEW_FROM = 333;
+CATS.forEach(c => c.all = c.modes.concat(c.add));
+const modesOn = (c, day) => day >= NEW_FROM ? c.all : c.modes;
 const M = {}; // mode registry: key 'cat.mode' → {name, how, run(el, ctx)}
 
 const MODE_MEMO = {};
 function modeFor(ci, day) {
  const k = ci + ':' + day; if (MODE_MEMO[k]) return MODE_MEMO[k];
- const c = CATS[ci]; let m = pickFrom(c.modes, 500 + ci, day);
- if (day > -30) { const y = modeFor(ci, day - 1); if (m === y) m = c.modes[(c.modes.indexOf(m) + 1 + (day & 1)) % c.modes.length]; }
+ const c = CATS[ci], ms = modesOn(c, day); let m = pickFrom(ms, 500 + ci, day);
+ const y = day > -30 ? modeFor(ci, day - 1) : null;
+ if (m === y) m = ms[(ms.indexOf(m) + 1 + (day & 1)) % ms.length];
+ // from the new-games date on, two rounds of the same kind (two crowd games, two year dials…) never share a day
+ if (day >= NEW_FROM) { const fam = x => x === 'rare' ? 'common' : x, taken = new Set([...Array(ci).keys()].map(j => fam(modeFor(j, day))));
+  for (let k = 0; taken.has(fam(m)) && k < ms.length; k++) { m = ms[(ms.indexOf(m) + 1) % ms.length]; if (m === y) m = ms[(ms.indexOf(m) + 1) % ms.length]; } }
  return (MODE_MEMO[k] = m);
 }
 const lineup = day => CATS.map((c, i) => c.id + '.' + modeFor(i, day));
@@ -495,10 +503,10 @@ M['sport.replay'] = {name:'Archive replay', how:'Name the famous match from a re
 }};
 /* reaction test: red → green, three tries, harsh scoring */
 M['sport.reaction'] = {name:'Reaction test', how:'Hit the button the instant it turns green.', run(el, ctx) {
- ctx.title('Reaction test', 'Tap the button to start. Wait while it\'s red, then hit it the instant it turns green. Three tries. 170 ms or faster scores 100, 420 ms or slower scores 0, and jumping the gun scores 0 for that try.');
+ ctx.title('Reaction test', 'Tap the button to start. Wait while it\'s red, then hit it the instant it turns green. Three tries. 200 ms or faster scores 100, sliding to 0 at 500 ms. Jumping the gun scores 0 for that try.');
  const tries = []; let state = 'idle', t0 = 0, tm = null, over = false;
  el.innerHTML = `<div class="rx"><button class="rxb idle" id="rxb" type="button"><span id="rxt">Tap to start</span><small id="rxs">Try 1 of 3</small></button></div><div class="rxlog" id="rxl"></div>`;
- const sc = ms => ms < 100 ? 0 : clamp((420 - ms) / 250 * 100, 0, 100);
+ const sc = ms => ms < 100 ? 0 : clamp((500 - ms) / 300 * 100, 0, 100);
  const btn = $('#rxb');
  const set = (st, txt, sub) => { state = st; btn.className = 'rxb ' + st; $('#rxt').textContent = txt; $('#rxs').textContent = sub || ''; };
  const log = () => { $('#rxl').innerHTML = [0, 1, 2].map(i => { const t = tries[i]; return `<div class="${t && t.ms == null ? 'bad' : ''}"><span>Try ${i + 1}</span><b>${!t ? '—' : t.ms == null ? 'Too soon' : Math.round(t.ms) + ' ms'}</b><em>${t ? Math.round(t.pts) + ' pts' : ''}</em></div>`; }).join(''); };
@@ -603,6 +611,207 @@ M['sci.numbers'] = {name:'Science estimate', how:'Estimate a number from science
  slider(el, ctx, {q, min: mn, max: mx, step: st, ans: a, tol, unit: u});
 }};
 
+/* ================= CROWD: rarest answer / most common answer ================= */
+const ckey = s => norm(s).replace(/ /g, '_').slice(0, 32);
+function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = [...Array(n + 1).keys()];
+ for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+function crowdMatch(q, g) { const n = norm(g); if (!n) return null; const names = a => [a.n, ...a.al].map(norm);
+ for (const a of q.a) if (names(a).includes(n)) return a;
+ if (n.length >= 5) for (const a of q.a) if (names(a).some(m => m.length >= 5 && lev(m, n) <= (m.length >= 9 ? 2 : 1))) return a;
+ return null; }
+/* blend the built-in estimate with real answers: the estimate counts as 30 imaginary players */
+function crowdShares(q, counts, mine) {
+ const K = 30, W = q.a.reduce((s, a) => s + a.w, 0); let tot = 0;
+ const c = q.a.map(a => { let n = +((counts || {})[ckey(a.n)]) || 0; if (a === mine && n > 0) n--; tot += n; return n; });
+ return {tot, rows: q.a.map((a, i) => ({a, n: c[i], s: (a.w / W * K + c[i]) / (K + tot)}))};
+}
+function crowdScore(rows, mine, rare) { const me = rows.find(r => r.a === mine).s; let better = 0, tie = 0;
+ rows.forEach(r => { if (r.a === mine) return; if (Math.abs(r.s - me) < 1e-9) tie++; else if (rare ? r.s > me : r.s < me) better++; });
+ return 100 * (better + tie / 2) / Math.max(1, rows.length - 1); }
+const crowd = rare => function (el, ctx) {
+ const pool = D.CROWD.filter(q => q.cat === ctx.cat), qs = ctx.sample(pool, 3), live = LB_ON && !practice;
+ ctx.title(rare ? 'Rarest answer' : 'Crowd pleaser', rare
+  ? 'Three questions. Give a correct answer that as few people as possible would think of. The rarer your answer, the more you score. Your score is the average of the three.'
+  : 'Three questions. Give the answer you think most people would say. The more popular your answer, the more you score. Your score is the average of the three.');
+ let qi = 0; const got = [];
+ const ask = () => {
+  const q = qs[qi]; let over = false;
+  el.innerHTML = `<div class="qcount">${qs.map((_, k) => `<span class="${k < qi ? (got[k] >= 50 ? 'y' : 'n') : k === qi ? 'c' : ''}"></span>`).join('')}</div>${tbar(30)}
+   <div class="qtext big">${esc(q.q)}</div><p class="small">${rare ? 'Aim for an answer hardly anyone gives.' : 'Aim for the answer most people give.'}</p>
+   <form class="row" id="cf" autocomplete="off"><input class="inp" id="ci" autocapitalize="off" spellcheck="false" placeholder="Type your answer…" aria-label="Your answer" style="flex:1 1 200px"><button class="btn">Lock it in</button></form><p class="toast" id="ct" aria-live="polite"></p><div id="cb"></div>`;
+  const msg = t => { $('#ct').textContent = t; };
+  const finish = async mine => { if (over) return; over = true; stop(); disableAll($('#cf')); msg('');
+   let counts = null;
+   if (mine && live) { $('#cb').innerHTML = '<p class="small">Checking what everyone else said…</p>';
+    try { counts = await rpc('crowd_answer', {p_day: ctx.day, p_qid: q.id, p_device: deviceId(), p_answer: ckey(mine.n)}); } catch (e) { counts = null; } }
+   if (!el.isConnected) return;
+   const {tot, rows} = crowdShares(q, counts, mine), sc = mine ? crowdScore(rows, mine, rare) : 0; got[qi] = sc;
+   const sorted = rows.slice().sort((a, b) => b.s - a.s), mx = sorted[0].s;
+   let show = sorted; if (sorted.length > 12) { const mi = sorted.findIndex(r => r.a === mine); show = sorted.filter((r, i) => i < 5 || i >= sorted.length - 4 || Math.abs(i - mi) <= 1 && mi >= 0); }
+   let prev = -1; const lines = show.map(r => { const i = sorted.indexOf(r), gap = prev >= 0 && i > prev + 1 ? '<li class="cgap">⋯</li>' : ''; prev = i;
+    return `${gap}<li class="${r.a === mine ? 'me' : ''}"><span>${esc(r.a.n)}${r.a === mine ? ' <em>you</em>' : ''}</span><i><b style="width:${Math.max(2, r.s / mx * 100)}%"></b></i><strong>${r.s * 100 < 1 ? '<1' : Math.round(r.s * 100)}%</strong></li>`; }).join('');
+   const basis = live && counts && tot >= 20 ? `Based on ${tot.toLocaleString()} players today.` : live && counts ? `Early estimate. It sharpens as more people play today (${tot} so far).` : 'Estimated popularity.';
+   $('#cb').innerHTML = `<div class="verdict" style="--v:${sc >= 70 ? 'var(--good)' : sc >= 35 ? 'var(--mid)' : 'var(--bad)'}"><div class="pts">${Math.round(sc)}<small>pts</small></div><p>${mine ? `You said <b>${esc(mine.n)}</b>.` : 'No answer in time.'} ${basis}</p></div><ol class="crowd">${lines}</ol>
+    <div class="row end"><button class="btn" id="cn">${qi < 2 ? 'Next question' : 'Finish'}</button></div>`;
+   $('#cn').onclick = () => { qi++; if (qi < 3) return ask(); const avg = got.reduce((a, b) => a + b, 0) / 3;
+    ctx.done(avg, `Your three: ${got.map(g => Math.round(g)).join(', ')}. Score = the average.`); };
+   $('#cn').focus({preventScroll: true});
+  };
+  $('#cf').onsubmit = e => { e.preventDefault(); if (over) return; const v = $('#ci').value.trim(); if (!v) return;
+   const m = crowdMatch(q, v); if (!m) { msg(`“${v}” isn't on the list of correct answers. Try another.`); $('#ci').select(); return; } finish(m); };
+  const stop = timer(el, 30, () => finish(null)); $('#ci').focus({preventScroll: true});
+ };
+ ask();
+};
+M['geo.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
+M['hist.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
+M['sci.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
+M['sport.common'] = {name:'Crowd pleaser', how:'Three questions. Give the answer most people give.', run: crowd(false)};
+M['ent.common'] = {name:'Crowd pleaser', how:'Three questions. Give the answer most people give.', run: crowd(false)};
+
+/* ================= STREET VIEW (GeoGuessr-style, drawn scene) ================= */
+function streetSVG(p, r, show) {
+ const [, drv, cl, edge, plate, land, sign, price] = p, H0 = 150, YB = 320;
+ const GROUND = {tropical: '#3f8f3a', broadleaf: '#5c9945', conifer: '#4a7a3c', olive: '#a9a46c', desert: '#dcbc80', cactus: '#d2ad70', savanna: '#c4a55a', snow: '#e8eef6', flat: '#6aaa4e', fern: '#3d7d4a'};
+ const SKY = {desert: ['#7fb6e6', '#f2dcb0'], cactus: ['#6fb0ea', '#f0d9a8'], snow: ['#9fb3cc', '#e3e9f1'], savanna: ['#6aa9e0', '#f1d8a0'], tropical: ['#4aa3f0', '#cfeaff']}[land] || ['#5c9ee6', '#d6ecff'];
+ const xAt = (y, side) => 320 + side * (15 + (y - H0) / (YB - H0) * 265);
+ let s = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[0]}"/><stop offset="1" stop-color="${SKY[1]}"/></linearGradient></defs><rect width="640" height="${H0 + 1}" fill="url(#sk)"/>`;
+ // distant hills or mountains
+ const mtn = ['snow', 'conifer', 'fern'].includes(land);
+ let hp = `M0 ${H0}`; for (let x = 0; x <= 640; x += 40) hp += ` L${x} ${H0 - (mtn ? 25 + r() * 45 : 6 + r() * 14)}`; hp += ` L640 ${H0}Z`;
+ s += `<path d="${hp}" fill="${mtn ? '#7c8ea8' : '#8fb27a'}" opacity=".75"/>`;
+ s += `<rect y="${H0}" width="640" height="${YB - H0}" fill="${GROUND[land]}"/>`;
+ // road
+ s += `<path d="M${xAt(H0, -1)} ${H0}L${xAt(H0, 1)} ${H0}L${xAt(YB, 1) + 30} ${YB}L${xAt(YB, -1) - 30} ${YB}Z" fill="#3c3f45"/>`;
+ const EC = edge === 'y' ? '#f2c21b' : '#f4f4f4', CC = cl === 'y' ? '#f2c21b' : '#f4f4f4';
+ [-1, 1].forEach(sd => s += `<path d="M${xAt(H0, sd) - sd * 2} ${H0}L${xAt(YB, sd) - sd * 14} ${YB}" stroke="${EC}" stroke-width="5" fill="none"/>`);
+ if (cl === 'y') [-1, 1].forEach(o => s += `<path d="M${320 + o * .6} ${H0}L${320 + o * 5} ${YB}" stroke="${CC}" stroke-width="3.2" fill="none"/>`);
+ else for (let t = 0; t < 1; t += .16) { const y0 = H0 + (YB - H0) * t * t, y1 = H0 + (YB - H0) * Math.min(1, (t + .08) * (t + .08)); s += `<path d="M320 ${y0}L320 ${y1}" stroke="${CC}" stroke-width="${1 + t * 6}" fill="none"/>`; }
+ // roadside plants, far to near
+ const plant = (x, y, k) => { const g = c => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(2)})">${c}</g>`;
+  switch (land) {
+   case 'tropical': case 'desert': return g(`<path d="M0 0C2-20 -2-40 3-62" stroke="#7a5a35" stroke-width="5" fill="none"/>${[-60, -25, 15, 50, 160, 200].map(a => `<path d="M3-62q${18 * Math.cos(a * Math.PI / 180)} ${-10 + 14 * Math.sin(a * Math.PI / 180)} ${34 * Math.cos(a * Math.PI / 180)} ${22}" stroke="#2f7d32" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}`);
+   case 'conifer': case 'snow': return g(`<rect x="-3" y="-12" width="6" height="12" fill="#5a3d24"/><path d="M0-70L-16-30H-8L-20 0H20L8-30H16Z" fill="${land === 'snow' ? '#2f5a40' : '#24563a'}"/>${land === 'snow' ? '<path d="M0-70L-8-50H8Z" fill="#fff"/>' : ''}`);
+   case 'olive': return g(`<path d="M0 0V-22" stroke="#6b5a40" stroke-width="5"/><ellipse cy="-34" rx="22" ry="15" fill="#7d8f5a"/>`);
+   case 'cactus': return g(`<path d="M0 0V-48M0-28h-10v-12M0-34h9v-14" stroke="#4f8a3c" stroke-width="7" fill="none" stroke-linecap="round"/>`);
+   case 'savanna': return g(`<path d="M0 0V-34M0-26l-10-10M0-28l9-8" stroke="#5e4a30" stroke-width="4" fill="none"/><ellipse cy="-42" rx="34" ry="8" fill="#4f7a2e"/>`);
+   case 'flat': return g(`<path d="M0 0V-14" stroke="#5a4430" stroke-width="4"/><ellipse cy="-44" rx="8" ry="32" fill="#3f7a35"/>`);
+   case 'fern': return g(`<path d="M0 0V-46" stroke="#4b3a28" stroke-width="5"/>${[-70, -40, -10, 20, 200, 230].map(a => `<path d="M0-46l${26 * Math.cos(a * Math.PI / 180)} ${14 * Math.sin(a * Math.PI / 180) + 8}" stroke="#2e6b3a" stroke-width="6" stroke-linecap="round"/>`).join('')}`);
+   default: return g(`<path d="M0 0V-24" stroke="#5a3d24" stroke-width="5"/><circle cy="-40" r="20" fill="#3f8a3a"/><circle cx="-10" cy="-30" r="13" fill="#4a9a40"/>`); } };
+ [.15, .35, .62, .95].forEach((t, i) => { const y = H0 + (YB - H0) * t, k = .35 + t * 1.1; s += plant(xAt(y, -1) - 30 - t * 60 - r() * 20, y, k) + plant(xAt(y, 1) + 30 + t * 60 + r() * 20, y + 4, k * (i % 2 ? .9 : 1.05)); });
+ if (land === 'flat') s += `<g transform="translate(560,${H0 - 2}) scale(.8)"><path d="M-6 0L-3-40H3L6 0Z" fill="#eee"/><g stroke="#ddd" stroke-width="3"><path d="M0-40l22-16M0-40l-22 16M0-40l16 22M0-40l-16-22"/></g></g>`;
+ // pole
+ const px = drv === 'L' ? xAt(240, -1) - 40 : xAt(240, 1) + 40;
+ s += `<path d="M${px} 240V140" stroke="#6d6a66" stroke-width="5"/><path d="M${px - 26} 146H${px + 26}" stroke="#6d6a66" stroke-width="3"/>`;
+ // cars: one ahead in our lane (rear view, plate shows) and one oncoming in the far lane
+ const side = drv === 'R' ? 1 : -1, cy = 262, cx = 320 + side * (xAt(cy, 1) - 320) * .5, CW = 86, CH = 50;
+ const CC2 = ['#c62f3a', '#2d5fa8', '#e8e8e8', '#1f1f24', '#8a8f98', '#2f7a55'][Math.floor(r() * 6)];
+ const oy = 186, ox = 320 - side * (xAt(oy, 1) - 320) * .5;
+ s += `<g transform="translate(${ox},${oy}) scale(.38)"><rect x="-43" y="-46" width="86" height="46" rx="10" fill="#8a8f98"/><rect x="-32" y="-40" width="64" height="16" rx="4" fill="#2a3340"/><circle cx="-30" cy="-12" r="6" fill="#fff7c2"/><circle cx="30" cy="-12" r="6" fill="#fff7c2"/><rect x="-46" y="-4" width="92" height="7" rx="3" fill="#1b1b1b"/></g>`;
+ const PL = {eu: ['#fff', '#1d47b8', 'band'], nl: ['#f6c900', '#1d47b8', 'band'], uk: ['#f6c900', '', ''], us: ['#f4f6fa', '', 'us'], merc: ['#fff', '#1d47b8', 'top'], jp: ['#fff', '', 'jp'], kr: ['#fff', '', ''], ru: ['#fff', '', 'ru'], th: ['#fff', '', ''], white: ['#fff', '', ''], black: ['#151515', '', 'inv'], yellow: ['#f6c900', '', '']}[plate];
+ const pw = plate === 'jp' ? 22 : plate === 'us' ? 26 : 40, ph = plate === 'jp' ? 12 : plate === 'us' ? 13 : 9;
+ let pl = `<rect x="${-pw / 2}" y="-15" width="${pw}" height="${ph}" rx="1.5" fill="${PL[0]}" stroke="#222" stroke-width=".6"/>`;
+ if (PL[2] === 'band') pl += `<rect x="${-pw / 2}" y="-15" width="5" height="${ph}" fill="${PL[1]}"/>`;
+ if (PL[2] === 'top') pl += `<rect x="${-pw / 2}" y="-15" width="${pw}" height="2.6" fill="${PL[1]}"/>`;
+ if (PL[2] === 'ru') pl += `<rect x="${pw / 2 - 9}" y="-15" width="9" height="${ph}" fill="none" stroke="#222" stroke-width=".5"/><rect x="${pw / 2 - 6}" y="-9" width="4" height="1" fill="#fff" stroke="#999" stroke-width=".2"/><rect x="${pw / 2 - 6}" y="-8" width="4" height="1" fill="#1d47b8"/><rect x="${pw / 2 - 6}" y="-7" width="4" height="1" fill="#d22"/>`;
+ const txt = PL[2] === 'jp' ? '<tspan font-size="3.6">12-34</tspan>' : PL[2] === 'us' ? 'ABC 1234' : 'AB 123 CD';
+ pl += `<text x="${PL[2] === 'band' ? 2.5 : 0}" y="${-15 + ph * .72}" text-anchor="middle" font-size="${plate === 'us' ? 5 : 5.6}" font-family="Arial,sans-serif" font-weight="700" fill="${PL[2] === 'inv' ? '#fff' : PL[2] === 'jp' ? '#1d6b3a' : PL[2] === 'us' ? '#1c3b8a' : '#111'}">${txt}</text>`;
+ s += `<g transform="translate(${cx.toFixed(1)},${cy})"><ellipse cy="3" rx="50" ry="6" fill="#000" opacity=".25"/><rect x="${-CW / 2}" y="${-CH}" width="${CW}" height="${CH}" rx="11" fill="${CC2}"/><rect x="-32" y="-45" width="64" height="18" rx="5" fill="#26303c"/><rect x="${-CW / 2 + 4}" y="-24" width="13" height="7" rx="2" fill="#e0262f"/><rect x="${CW / 2 - 17}" y="-24" width="13" height="7" rx="2" fill="#e0262f"/>${pl}<rect x="${-CW / 2 - 2}" y="-3" width="${CW + 4}" height="6" rx="3" fill="#1b1b1b"/></g>`;
+ // street sign on the pole
+ if (show > 0) { const w = Math.max(70, [...sign].length * 7.6 + 20); s += `<g transform="translate(${px},126)"><rect x="${-w / 2}" y="-13" width="${w}" height="24" rx="3" fill="#1f5c3a" stroke="#fff" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="12.5" font-family="Arial,'Noto Sans',sans-serif" font-weight="700" fill="#fff">${esc(sign)}</text></g>`; }
+ else s += `<g transform="translate(${px},126)"><rect x="-38" y="-13" width="76" height="24" rx="3" fill="#2a3a4a" stroke="#8aa" stroke-width="1" stroke-dasharray="3 2"/><text y="4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#cfe">? sign</text></g>`;
+ // shop on the far side of the road
+ const sx = drv === 'L' ? 540 : 30;
+ s += `<g transform="translate(${sx},${H0 - 6})"><rect width="76" height="70" fill="#e9e1d2" stroke="#b9ae98"/><rect x="6" y="28" width="30" height="34" fill="#7fa6c4"/><rect x="44" y="30" width="24" height="40" fill="#6b4a33"/><path d="M-2 22h80l-6 8H4z" fill="#c8393b"/>`;
+ s += show > 1 ? `<rect x="4" y="2" width="68" height="18" rx="2" fill="#fff" stroke="#c8393b"/><text x="38" y="15.5" text-anchor="middle" font-size="12" font-family="Arial,'Noto Sans',sans-serif" font-weight="700" fill="#c8393b">${esc(price)}</text></g>` : `<rect x="4" y="2" width="68" height="18" rx="2" fill="#2a3a4a" stroke="#8aa" stroke-dasharray="3 2"/><text x="38" y="15" text-anchor="middle" font-size="10.5" font-family="Arial,sans-serif" fill="#cfe">? price</text></g>`;
+ return `<svg viewBox="0 0 640 320" role="img" aria-label="A drawn street scene">${s}</svg>`;
+}
+M['geo.street'] = {name:'Street view', how:'Work out where a street is from the clues, then pin it.', run(el, ctx) {
+ const p = ctx.pick(D.STREET), name = p[0], seed = ctx.r() * 1e9 | 0, display = name === 'United States of America' ? 'the United States' : name;
+ ctx.title('Where in the world is this street?', 'Study the scene: which side cars drive on, road-line colours, number plates and plants. Peek at the street sign (max 85 pts) or the shop price (max 70) if you need more help. Pin inside the right country for the max; every 20 km away costs a point.');
+ let show = 0, cap = 100;
+ el.innerHTML = `<div class="board street" id="svb"></div><div class="row"><button class="btn ghost" id="sv1" type="button">Street sign · max 85</button><button class="btn ghost" id="sv2" type="button">Shop price · max 70</button></div><div id="mp"></div>`;
+ const draw = () => { $('#svb').innerHTML = streetSVG(p, rng(seed), show); $('#sv1').disabled = show > 0; $('#sv2').disabled = show > 1; };
+ $('#sv1').onclick = () => { show = Math.max(show, 1); cap = Math.min(cap, 85); draw(); };
+ $('#sv2').onclick = () => { show = 2; cap = 70; draw(); };
+ draw();
+ mapPin($('#mp'), {...ctx, done: (sc, m) => { show = 2; draw(); $('#sv1').disabled = $('#sv2').disabled = true; ctx.done(sc * cap / 100, m + (cap < 100 ? ` You used clues, so the max was ${cap}.` : '')); }},
+  {feature: name, score: (km, inside) => inside ? 100 : 100 - km / 20,
+   msg: (km, inside) => inside ? `Nailed it — this street is in <b>${esc(display)}</b>.` : `This street is in <b>${esc(display)}</b> (highlighted). You were ${km.toLocaleString()} km from its border.`});
+}};
+
+/* ================= HIGHER OR LOWER (country areas) ================= */
+M['geo.higher'] = {name:'Bigger or smaller', how:'Is the next country bigger or smaller? Keep the streak going.', run(el, ctx) {
+ const pool = shuffle(D.AREAS, ctx.r), chain = [pool[0]];
+ for (const c of pool.slice(1)) { const l = chain[chain.length - 1]; if (chain.length > 11) break; const ra = Math.max(c[1], l[1]) / Math.min(c[1], l[1]); if (ra >= 1.2 && !chain.includes(c)) chain.push(c); }
+ ctx.title('Bigger or smaller?', 'Is the new country bigger or smaller by land area than the one before? One wrong answer ends the run. 10 points per correct call, up to 100, in 60 seconds.');
+ const fmt = n => n.toLocaleString('en-GB') + ' km²'; let i = 0, streak = 0, over = false;
+ el.innerHTML = `${tbar(60)}<div class="hl" id="hlw"></div><div class="opts two" id="hlb"><button class="opt" data-v="1">▲ Bigger</button><button class="opt" data-v="-1">▼ Smaller</button></div><p class="tally" id="hlt"></p>`;
+ const paint = rev => { const a = chain[i], b = chain[i + 1];
+  $('#hlw').innerHTML = `<div class="hlc"><span>${esc(a[0])}</span><b>${fmt(a[1])}</b></div><div class="hlvs">vs</div><div class="hlc q ${rev || ''}"><span>${esc(b[0])}</span><b>${rev ? fmt(b[1]) : '?'}</b></div>`;
+  $('#hlt').textContent = `Streak: ${streak}`; };
+ const end = why => { if (over) return; over = true; stop(); disableAll(el); ctx.done(streak * 10, `${streak} in a row. ${why}`); };
+ el.querySelectorAll('#hlb .opt').forEach(btn => btn.onclick = () => { if (over || btn.disabled) return; const a = chain[i], b = chain[i + 1], ok = (b[1] > a[1]) === (btn.dataset.v === '1');
+  disableAll($('#hlb')); paint(ok ? 'ok' : 'no');
+  if (!ok) return setTimeout(() => end(`${esc(b[0])} is ${b[1] > a[1] ? 'bigger' : 'smaller'} than ${esc(a[0])}.`), 700);
+  streak++; $('#hlt').textContent = `Streak: ${streak}`;
+  setTimeout(() => { if (over) return; i++; if (streak >= 10 || i >= chain.length - 1) return end('Perfect run!'); el.querySelectorAll('#hlb .opt').forEach(x => x.disabled = false); paint(); }, 750); });
+ const stop = timer(el, 60, () => end('Out of time.')); paint();
+}};
+
+/* ================= MATHS: chain reaction (running total in your head) ================= */
+M['maths.chain'] = {name:'Chain reaction', how:'Keep a running total in your head as steps flash past.', run(el, ctx) {
+ const r = ctx.r, make = len => { let v = 2 + Math.floor(r() * 11); const steps = [String(v)];
+  while (steps.length <= len) { const o = Math.floor(r() * 4); let st = null;
+   if (o === 0) { const a = 2 + Math.floor(r() * 18); st = `+ ${a}`; v += a; }
+   else if (o === 1 && v > 6) { const a = 2 + Math.floor(r() * Math.min(18, v - 2)); st = `− ${a}`; v -= a; }
+   else if (o === 2 && v <= 40) { const k = 2 + Math.floor(r() * 4); st = `× ${k}`; v *= k; }
+   else if (o === 3) { const ds = [2, 3, 4, 5].filter(k => v % k === 0 && v / k >= 2); if (ds.length) { const k = ds[Math.floor(r() * ds.length)]; st = `÷ ${k}`; v /= k; } }
+   if (st) steps.push(st); }
+  return {steps, ans: v}; };
+ const chains = [make(4), make(5), make(6)], speed = [1400, 1250, 1100], got = [];
+ ctx.title('Chain reaction', 'Steps flash up one at a time. Keep the running total in your head, then type the final answer. Three chains, each longer and faster. Exact is 100; each 1 off costs 25.');
+ let ci = 0;
+ const run = () => { const c = chains[ci];
+  el.innerHTML = `<div class="qcount">${chains.map((_, k) => `<span class="${k < ci ? (got[k] === 100 ? 'y' : 'n') : k === ci ? 'c' : ''}"></span>`).join('')}</div><div class="prompt chainbox" id="chb"><button class="btn" id="chgo">Start chain ${ci + 1} · ${c.steps.length - 1} steps</button></div><div id="chf"></div>`;
+  $('#chgo').onclick = () => { let k = 0; const box = $('#chb');
+   const tick = () => { if (!el.isConnected) return; if (k < c.steps.length) { box.innerHTML = `<div class="sum chstep">${esc(c.steps[k])}</div><span class="small">step ${k + 1} of ${c.steps.length}</span>`; k++; setTimeout(tick, speed[ci]); return; }
+    box.innerHTML = '<div class="sum">= ?</div>';
+    $('#chf').innerHTML = `<form class="row" id="chform" autocomplete="off"><input class="inp" id="chi" inputmode="numeric" placeholder="Final total" aria-label="Final total" style="flex:1 1 160px"><button class="btn">Lock it in</button></form>`;
+    $('#chi').focus();
+    $('#chform').onsubmit = e => { e.preventDefault(); const v = +$('#chi').value.replace(/[^\d-]/g, ''); if ($('#chi').value.trim() === '') return; const d = Math.abs(v - c.ans), sc = Math.max(0, 100 - d * 25); got[ci] = sc; disableAll($('#chform'));
+     box.innerHTML = `<div class="small">${esc(c.steps.join(' '))}</div><div class="sum">= ${c.ans}</div>`;
+     $('#chf').insertAdjacentHTML('beforeend', `<p class="small">${d ? `You said ${v} — ${d} off, ${sc} pts.` : 'Exactly right — 100 pts.'}</p><div class="row end"><button class="btn" id="chn">${ci < 2 ? 'Next chain' : 'Finish'}</button></div>`);
+     $('#chn').onclick = () => { ci++; if (ci < 3) return run(); ctx.done(got.reduce((a, b) => a + b, 0) / 3, `Chains: ${got.join(', ')}. Score = the average.`); }; $('#chn').focus(); }; };
+   tick(); };
+ };
+ run();
+}};
+
+/* ================= ENGLISH: connections grid ================= */
+M['eng.connect'] = {name:'Connections', how:'Sort 16 words into four hidden groups of four.', run(el, ctx) {
+ const P = ctx.pick(D.CONNECT), all = shuffle(P.flatMap((g, gi) => g.slice(1).map(w => ({w, gi}))), ctx.r);
+ ctx.title('Connections', 'Find four groups of four words that share something. Watch out for red herrings. 25 points a group, minus 5 for each wrong guess. Four wrong guesses and it\'s over.');
+ let left = all.slice(), sel = new Set(), solved = [], mistakes = 0, over = false;
+ const CL = ['var(--eng)', 'var(--sci)', 'var(--cyan)', 'var(--hist)'];
+ el.innerHTML = `<div id="cxs"></div><div class="cxg" id="cxg"></div><p class="toast" id="cxt" aria-live="polite"></p><div class="row"><span class="small" id="cxm" style="margin-right:auto"></span><button class="btn ghost" id="cxsh" type="button">Shuffle</button><button class="btn ghost" id="cxc" type="button">Clear</button><button class="btn" id="cxgo" disabled>Submit</button></div>`;
+ const paint = () => { $('#cxs').innerHTML = solved.map(gi => `<div class="cxsol" style="--c:${CL[solved.indexOf(gi)]}"><b>${esc(P[gi][0])}</b><span>${P[gi].slice(1).map(esc).join(', ')}</span></div>`).join('');
+  $('#cxg').innerHTML = left.map((t, k) => `<button class="cxt ${sel.has(t) ? 'on' : ''}" data-k="${k}" ${over ? 'disabled' : ''}>${esc(t.w)}</button>`).join('');
+  $('#cxm').innerHTML = `Mistakes left: ${'●'.repeat(4 - mistakes)}${'○'.repeat(mistakes)}`; $('#cxgo').disabled = over || sel.size !== 4;
+  el.querySelectorAll('.cxt').forEach(b => b.onclick = () => { const t = left[+b.dataset.k]; if (sel.has(t)) sel.delete(t); else if (sel.size < 4) sel.add(t); paint(); }); };
+ const msg = t => { $('#cxt').textContent = t; setTimeout(() => { if ($('#cxt') && $('#cxt').textContent === t) $('#cxt').textContent = ''; }, 1800); };
+ const finish = () => { over = true; const found = solved.length; [0, 1, 2, 3].forEach(gi => { if (!solved.includes(gi)) solved.push(gi); }); left = []; sel.clear(); paint(); disableAll(el);
+  ctx.done(found * 25 - mistakes * 5, `${found} of 4 groups, ${mistakes} wrong guess${mistakes === 1 ? '' : 'es'}.`); };
+ $('#cxsh').onclick = () => { left = shuffle(left, Math.random); paint(); };
+ $('#cxc').onclick = () => { sel.clear(); paint(); };
+ $('#cxgo').onclick = () => { if (over || sel.size !== 4) return; const s = [...sel], gi = s[0].gi;
+  if (s.every(t => t.gi === gi)) { solved.push(gi); left = left.filter(t => !sel.has(t)); sel.clear(); if (solved.length === 4) return finish(); paint(); return; }
+  mistakes++; const cnt = Math.max(...[0, 1, 2, 3].map(g => s.filter(t => t.gi === g).length));
+  msg(cnt === 3 ? 'One away…' : 'Not a group.'); const g = $('#cxg'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+  if (mistakes >= 4) return setTimeout(finish, 600); paint(); };
+ paint();
+}};
+
 /* ================= app shell ================= */
 let S, practice = false, LINE = lineup(TODAY);
 const KEY = 'v2-' + TODAY;
@@ -642,7 +851,7 @@ function start() {
 
 function ctxFor(key, i, day, onDone) {
  const salt = hash(key), r = rng(salt + day * 131);
- return {r, day, pick: pool => pickFrom(pool, salt, day), sample: (pool, k) => sampleK(pool, k, salt, day),
+ return {r, day, cat: key.split('.')[0], pick: pool => pickFrom(pool, salt, day), sample: (pool, k) => sampleK(pool, k, salt, day),
   title: (t, l) => { $('#rt').textContent = t; $('#rl').innerHTML = l; }, done: onDone};
 }
 function shell(key, idx, label) {
@@ -725,7 +934,7 @@ function results() {
 function lab() {
  practice = true; PR = null; head(-2); $('#pips').innerHTML = '';
  card(`<div class="rhead"><span class="tag" style="--c:var(--cyan)">Game lab</span><span class="small">Practice mode · scores aren't saved</span></div><h2>Every game, any time</h2><p class="lede">Each try deals a random puzzle. Your daily seven is untouched.</p>
-  <div class="labgrid">${CATS.map(c => `<div class="labcat" style="--c:${col(c.id)}"><h3>${icon(c.id)}${esc(c.name)}</h3>${c.modes.map(m => `<button class="labb" data-k="${c.id}.${m}"><b>${esc(M[c.id + '.' + m].name)}</b><span>${esc(M[c.id + '.' + m].how)}</span></button>`).join('')}</div>`).join('')}</div>
+  <div class="labgrid">${CATS.map(c => `<div class="labcat" style="--c:${col(c.id)}"><h3>${icon(c.id)}${esc(c.name)}</h3>${c.all.map(m => `<button class="labb" data-k="${c.id}.${m}"><b>${esc(M[c.id + '.' + m].name)}</b><span>${esc(M[c.id + '.' + m].how)}</span></button>`).join('')}</div>`).join('')}</div>
   <div class="row"><a class="link" href="#">← Back to today's seven</a></div>`);
  document.querySelectorAll('.labb').forEach(b => b.onclick = () => labPlay(b.dataset.k));
 }
@@ -739,7 +948,7 @@ window.D7_TEST = {M, CATS, lineup, labPlay, TODAY};
 /* ---------- unlimited practice: endless random sevens ---------- */
 function practiceStart() {
  practice = true; const R = Math.random;
- PR = {line: CATS.map(c => c.id + '.' + c.modes[Math.floor(R() * c.modes.length)]), days: CATS.map(() => 1000 + Math.floor(R() * 200000)), scores: [], set: (PR ? PR.set : 0) + 1};
+ PR = {line: CATS.map(c => c.id + '.' + c.all[Math.floor(R() * c.all.length)]), days: CATS.map(() => 1000 + Math.floor(R() * 200000)), scores: [], set: (PR ? PR.set : 0) + 1};
  prRound(0);
 }
 function prRound(i) {

@@ -272,6 +272,31 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .rxlog div{background:var(--panel2);border:1px solid var(--edge);border-radius:12px;padding:10px;text-align:center}
 .rxlog span{display:block;font-size:12px;color:var(--soft)}.rxlog b{display:block;font:700 20px var(--disp)}.rxlog em{font-style:normal;font-size:13px;color:var(--good)}
 .rxlog .bad b{color:var(--bad)}
+/* crowd answers */
+.crowd{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px}
+.crowd li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;padding:5px 10px;border-radius:9px;background:var(--panel2);border:1px solid transparent}
+.crowd li.me{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 12%,transparent)}.crowd li em{font-style:normal;font-size:11px;color:var(--pink);text-transform:uppercase;letter-spacing:.06em}
+.crowd li i{height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}.crowd li i b{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#8fa2ff);box-shadow:0 0 8px var(--cyan)}
+.crowd li strong{font:700 14px var(--disp);text-align:right}.crowd li.cgap{display:block;text-align:center;background:none;color:var(--dim);padding:0}
+/* street view */
+.street svg{display:block;width:100%;height:auto}
+.street{margin-bottom:10px}#mp{margin-top:12px}
+/* bigger or smaller */
+.hl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0}
+.hlc{border-radius:14px;border:1px solid var(--edge);background:var(--panel2);padding:18px 12px;text-align:center;min-height:112px;display:grid;place-content:center;gap:6px}
+.hlc span{font:700 clamp(18px,4vw,24px) var(--disp)}.hlc b{font:600 15px var(--disp);color:var(--cyan)}
+.hlc.q b{font-size:22px}.hlc.ok{border-color:var(--good);box-shadow:0 0 18px color-mix(in srgb,var(--good) 35%,transparent)}.hlc.no{border-color:var(--bad);box-shadow:0 0 18px color-mix(in srgb,var(--bad) 35%,transparent)}
+.hlvs{font:700 14px var(--disp);color:var(--soft);text-transform:uppercase}
+/* chain reaction */
+.chainbox{min-height:150px;gap:6px;text-align:center}.chstep{animation:chpop .25s ease-out}@keyframes chpop{from{transform:scale(.7);opacity:0}}
+/* connections */
+.cxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}
+.cxt{min-height:62px;border-radius:11px;border:1px solid var(--edge);background:var(--panel2);font:700 clamp(12px,2.9vw,16px) var(--disp);letter-spacing:.02em;padding:4px;overflow-wrap:anywhere;transition:background .12s,transform .08s}
+.cxt.on{background:linear-gradient(135deg,var(--eng),#ffb84d);color:#1a1400;border-color:transparent;transform:scale(.97)}
+.cxsol{border-radius:11px;padding:10px 12px;margin-top:7px;text-align:center;background:color-mix(in srgb,var(--c) 22%,transparent);border:1px solid var(--c)}
+.cxsol b{display:block;font:700 15px var(--disp);text-transform:uppercase;color:var(--c)}.cxsol span{font-size:14px}
+.cxg.shake{animation:fno .35s}
+@media (max-width:680px){.crowd li{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;font-size:13px}}
 /* lab */
 .labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
 .labcat h3{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--c)}.labcat h3 .ic{width:20px;height:20px}
@@ -297,6 +322,7 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="data.js"></script>
 <script src="data.gen.js"></script>
+<script src="data2.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
