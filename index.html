@@ -337,6 +337,18 @@ strong.code{color:var(--cyan);font-size:1.1em}
 .invite div{flex:1 1 200px}.invite b{display:block;font:700 16px var(--disp)}.invite span{font-size:14px;color:var(--soft)}
 .link.danger{color:var(--bad);background:none;border:0;cursor:pointer;font:inherit;text-decoration:underline}
 @media (max-width:560px){.lgd{grid-template-columns:repeat(7,11px);gap:3px}.lgd span{height:11px;font-size:0;border-radius:3px}.lghead .lgd span{font-size:10px;height:auto}.lghead,.lgrows li{grid-template-columns:22px minmax(0,1fr) auto 52px;gap:8px}.lgrows b{font-size:17px}}
+/* more ways to play */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.mode{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:14px;text-decoration:none;color:var(--ink);
+ border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,transparent),rgba(255,255,255,.02));transition:transform .12s,box-shadow .12s,border-color .12s}
+.mode:hover,.mode:focus-visible{transform:translateY(-2px);border-color:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 35%,transparent)}
+.mode .mi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.mode .mi svg{width:24px;height:24px}
+.mode b{display:block;font:700 18px var(--disp)}.mode em{display:block;font-style:normal;font-size:13px;color:var(--soft);line-height:1.35}
+.mode i{font-style:normal;font-size:24px;color:var(--c)}
+
+.lineh{font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.1em;color:var(--soft);margin:22px 0 10px}
+@media (max-width:760px){.modes{grid-template-columns:1fr}.mode{padding:12px 14px}}
 /* lab */
 .labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
 .labcat h3{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--c)}.labcat h3 .ic{width:20px;height:20px}
@@ -360,11 +372,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261130b"></script>
-<script src="data.gen.js?v=20261130b"></script>
-<script src="data2.js?v=20261130b"></script>
-<script src="config.js?v=20261130b"></script>
-<script src="app.js?v=20261130b"></script>
+<script src="data.js?v=20261130d"></script>
+<script src="data.gen.js?v=20261130d"></script>
+<script src="data2.js?v=20261130d"></script>
+<script src="config.js?v=20261130d"></script>
+<script src="app.js?v=20261130d"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

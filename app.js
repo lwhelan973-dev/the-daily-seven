@@ -938,9 +938,15 @@ function card(html) { const a = $('#app'); a.innerHTML = `<div class="enter">${h
 function start() {
  practice = false; PR = null; load(); head(-1); const n = S.scores.length;
  card(`<div class="hero"><div class="hero-t"><p class="kicker">Daily challenge · No. ${NUM}</p><h1>Seven games.<br><span>Never the same day twice.</span></h1>
-  <p class="lede">Today's line-up has been generated from ${Object.keys(M).length} different mini-games. One shot each, up to 100 points a round.</p>
-  <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button><a class="btn ghost" href="#practice">Practice · unlimited</a><a class="link" href="#leagues">Leagues</a><a class="link" href="#lab">Game lab</a></div></div>
+  <p class="lede">Today's line-up has been generated from ${Object.keys(M).length - 1} different mini-games. One shot each, up to 100 points a round.</p>
+  <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button></div></div>
   <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n >= 7 ? 'points today' : n ? 'points so far' : 'games today')}</div></div>
+  <nav class="modes" aria-label="More ways to play">
+   <a class="mode" href="#leagues" style="--c:#ffd54a"><span class="mi">👑</span><span><b>Leagues</b><em>Compete with friends every week</em></span><i>›</i></a>
+   <a class="mode" href="#practice" style="--c:var(--cyan)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6M4 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Practice</b><em>Unlimited random sevens</em></span><i>›</i></a>
+   <a class="mode" href="#lab" style="--c:var(--pink)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Game lab</b><em>Try any of the ${Object.keys(M).length - 1} games</em></span><i>›</i></a>
+  </nav>
+  <h3 class="lineh">Today's line-up</h3>
   <div class="line">${LINE.map((k, i) => { const c = CATS[i], m = M[k], sc = S.scores[i]; return `<div class="li" style="--c:${col(c.id)}">${icon(c.id)}<div><span>${esc(c.name)}</span><b>${esc(m.name)}</b><em>${esc(m.how)}</em></div>${sc != null ? `<strong>${sc}</strong>` : ''}</div>`; }).join('')}</div>`);
  $('#go').onclick = () => round(S.scores.length);
 }
