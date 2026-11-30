@@ -122,7 +122,7 @@ function typed(el, ctx, {items, seconds, per, max, skip, label}) {
 /* slider estimate */
 function slider(el, ctx, {q, min, max, step, ans, tol, unit}) {
  const dec = (String(step).split('.')[1] || '').length;
- const isYear = min >= 1000 && max <= 2100 && step === 1; const fmt = v => Number(v).toLocaleString('en-GB', {minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: !isYear}) + (unit ? (/^[%°]/.test(unit) ? '' : ' ') + unit : '');
+ const isYear = min >= 1000 && max <= 2100 && step === 1; const fmt = v => Number(v).toLocaleString(window.D7_LOCALE || 'en-GB', {minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: !isYear}) + (unit ? (/^[%°]/.test(unit) ? '' : ' ') + unit : '');
  const mid = Math.round(((min + max) / 2) / step) * step;
  el.innerHTML = `<div class="qtext big">${esc(q)}</div><div class="readout" id="sr">${fmt(mid)}</div><div class="rangebox"><input type="range" id="sv" min="${min}" max="${max}" step="${step}" value="${mid}" aria-label="Your estimate"><div class="mark" id="smk" hidden></div></div><div class="ends"><span>${fmt(min)}</span><span>${fmt(max)}</span></div><div class="row end"><button class="btn ghost" id="sm" type="button">−</button><button class="btn ghost" id="sp" type="button">+</button><button class="btn" id="lock">Lock it in</button></div>`;
  const sv = $('#sv'), upd = () => { $('#sr').textContent = fmt(sv.value); sv.style.setProperty('--p', ((sv.value - min) / (max - min) * 100) + '%'); };
@@ -150,18 +150,22 @@ function order(el, ctx, {items, top, bottom}) {
 
 /* themed autocomplete (replaces the browser's own datalist dropdown) */
 function autocomplete(inp, ul, list) {
- let items = [], act = -1;
+ let items = [], act = -1; ul.setAttribute('translate', 'no');
+ const fold = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+ const disp = t => (window.D7_tr ? D7_tr(t) : t), DM = new Map(list.map(t => [fold(disp(t)), t]));
+ inp._canon = v => DM.get(fold(String(v).trim())) || null;
  const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); act = -1; };
- const paint = () => { ul.innerHTML = items.map((t, i) => `<li role="option" id="${ul.id}-${i}" class="${i === act ? 'on' : ''}" aria-selected="${i === act}"><span>${hl(t)}</span></li>`).join(''); inp.setAttribute('aria-activedescendant', act >= 0 ? `${ul.id}-${act}` : '');
+ const paint = () => { ul.innerHTML = items.map((t, i) => `<li role="option" id="${ul.id}-${i}" class="${i === act ? 'on' : ''}" aria-selected="${i === act}"><span>${hl(disp(t))}</span></li>`).join(''); inp.setAttribute('aria-activedescendant', act >= 0 ? `${ul.id}-${act}` : '');
   ul.querySelectorAll('li').forEach((li, i) => li.onmousedown = e => { e.preventDefault(); pick(i); }); };
  let q = '';
  const hl = t => { const n = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), k = n.indexOf(q); return k < 0 || !q ? esc(t) : esc(t.slice(0, k)) + '<b>' + esc(t.slice(k, k + q.length)) + '</b>' + esc(t.slice(k + q.length)); };
  const update = () => { q = inp.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (q.length < 1) return close();
-  const sc = t => { const n = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (n.startsWith(q)) return 0; if (n.split(/[^a-z0-9]+/).some(w => w.startsWith(q))) return 1; return n.includes(q) ? 2 : 9; };
-  items = list.map(t => [sc(t), t]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).slice(0, 6).map(x => x[1]);
+  const sc1 = n => { if (n.startsWith(q)) return 0; if (n.split(/[^a-z0-9]+/).some(w => w.startsWith(q))) return 1; return n.includes(q) ? 2 : 9; };
+  const sc = t => Math.min(sc1(fold(disp(t))), sc1(fold(t)));
+  items = list.map(t => [sc(t), t]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || disp(a[1]).localeCompare(disp(b[1]))).slice(0, 6).map(x => x[1]);
   if (!items.length) return close(); act = -1; ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); paint(); };
- const pick = i => { inp.value = items[i]; close(); inp.focus(); };
+ const pick = i => { inp.value = disp(items[i]); close(); inp.focus(); };
  inp.addEventListener('input', update);
  inp.addEventListener('blur', () => setTimeout(close, 120));
  inp.addEventListener('keydown', e => { if (ul.hidden) return;
@@ -183,8 +187,8 @@ function clues(el, ctx, {vis, clues, accept, answer, list, scores, word, placeho
  const advance = () => { if (shown < clues.length) { shown++; reel(); } else end(0, `It was <b>${esc(answer)}</b>.`); };
  $('#skip').onclick = () => { if (!over) advance(); };
  autocomplete($('#fi'), $('#' + lid), list);
- $('#ff').onsubmit = e => { e.preventDefault(); if (over) return; const g = $('#fi').value.trim(); if (!g) return;
-  if (accept(norm(g))) return end(scores[shown - 1], `Yes — <b>${esc(answer)}</b>, on ${word.toLowerCase()} ${shown}.`);
+ $('#ff').onsubmit = e => { e.preventDefault(); if (over) return; const g = $('#fi').value.trim(); if (!g) return; const gc = $('#fi')._canon && $('#fi')._canon(g);
+  if (accept(norm(g)) || (gc && accept(norm(gc)))) return end(scores[shown - 1], `Yes — <b>${esc(answer)}</b>, on ${word.toLowerCase()} ${shown}.`);
   wrong.push(g); $('#wr').innerHTML = wrong.map(w => `<span class="chip">${esc(w)}</span>`).join(''); $('#fi').value = ''; advance(); };
 }
 const acceptor = (name, aliases = []) => { const set = new Set([name, ...aliases].map(norm)); const last = norm(name).split(' ').pop(); return g => set.has(g) || (name.split(' ').length > 1 && last.length >= 4 && g === last); };
@@ -804,7 +808,7 @@ M['geo.higher'] = {name:'Bigger or smaller', how:'Is the next country bigger or 
  const pool = shuffle(D.AREAS, ctx.r), chain = [pool[0]];
  for (const c of pool.slice(1)) { const l = chain[chain.length - 1]; if (chain.length > 11) break; const ra = Math.max(c[1], l[1]) / Math.min(c[1], l[1]); if (ra >= 1.2 && !chain.includes(c)) chain.push(c); }
  ctx.title('Bigger or smaller?', 'Is the new country bigger or smaller by land area than the one before? One wrong answer ends the run. 10 points per correct call, up to 100, in 60 seconds.');
- const fmt = n => n.toLocaleString('en-GB') + ' km²'; let i = 0, streak = 0, over = false;
+ const fmt = n => n.toLocaleString(window.D7_LOCALE || 'en-GB') + ' km²'; let i = 0, streak = 0, over = false;
  el.innerHTML = `${tbar(60)}<div class="hl" id="hlw"></div><div class="opts two" id="hlb"><button class="opt" data-v="1">▲ Bigger</button><button class="opt" data-v="-1">▼ Smaller</button></div><p class="tally" id="hlt"></p>`;
  const paint = rev => { const a = chain[i], b = chain[i + 1];
   $('#hlw').innerHTML = `<div class="hlc"><span>${esc(a[0])}</span><b>${fmt(a[1])}</b></div><div class="hlvs">vs</div><div class="hlc q ${rev || ''}"><span>${esc(b[0])}</span><b>${rev ? fmt(b[1]) : '?'}</b></div>`;
@@ -913,7 +917,7 @@ let S, practice = false, LINE = lineup(TODAY);
 const KEY = 'v2-' + TODAY;
 function load() { S = store.get(KEY, null); if (!S || !Array.isArray(S.scores)) S = {scores: [], notes: [], line: LINE}; LINE = S.line && S.line.length === 7 ? S.line : LINE; }
 const save = () => { if (!practice) store.set(KEY, S); };
-const dateStr = now.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+const dateStr = now.toLocaleDateString(window.D7_LOCALE || 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
 
 function ring(vals, center, sub) {
  const R = 92, seg = 360 / 7, gap = 5; let s = '';
@@ -1001,7 +1005,7 @@ async function board(total) {
   const players = +st.players || 0, below = +st.below || 0, rank = (+st.above || 0) + 1;
   const pct = players > 1 ? Math.round(below / (players - 1) * 100) : null; LAST_PCT = pct;
   const top = st.top || [], meIn = top.some(r => r.is_me);
-  const PL = []; const row = (r, i) => { PL.push(r); return `<li class="${r.is_me ? 'me' : ''}"><span class="rk">${i}</span><button class="nm pcl" data-p="${PL.length - 1}" title="See ${esc(r.name)}'s rounds">${esc(r.name)}${r.is_me ? ' <em>you</em>' : ''}</button><b>${+r.total}</b></li>`; };
+  const PL = []; const row = (r, i) => { PL.push(r); return `<li class="${r.is_me ? 'me' : ''}"><span class="rk">${i}</span><button class="nm pcl" data-p="${PL.length - 1}" title="${esc(T('See {}\'s rounds', r.name))}"><span translate="no">${esc(r.name)}</span>${r.is_me ? ' <em>you</em>' : ''}</button><b>${+r.total}</b></li>`; };
   el.innerHTML = `<div class="lbhead"><div class="pct">${pct == null ? 'First!' : pct + '%'}</div><div><b>${pct == null ? 'You\'re the first player to finish today.' : `You did better than ${pct}% of players today.`}</b><span class="small">Rank ${rank.toLocaleString()} of ${players.toLocaleString()} players worldwide</span></div></div>
    <h3>Today's top 10 · worldwide <span class="small" style="text-transform:none;letter-spacing:0">· tap a name to see their rounds</span></h3><ol class="lbl">${top.map((r, i) => row(r, i + 1)).join('')}${!meIn && st.me ? `<li class="gap">⋯</li>${row({name: st.me.name, total: st.me.total, rounds: st.me.rounds, is_me: true}, rank)}` : ''}</ol>
    <label class="small" for="nmi" style="display:block;margin-top:14px">Your name on the leaderboard · shown publicly, so don't use your full real name</label><form class="row" id="nmf" autocomplete="off" style="margin-top:6px"><input class="inp" id="nmi" maxlength="20" value="${esc(playerName())}" aria-label="Your leaderboard name" style="flex:1 1 180px"><button class="btn ghost">Save name</button></form>`;
@@ -1017,7 +1021,7 @@ function results() {
  if (!S.final) { S.final = true; const st = store.get('stats', {played: 0, streak: 0, best: 0, last: -9}); st.played++; st.streak = st.last === TODAY - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, total); st.last = TODAY; store.set('stats', st); save(); }
  const st = store.get('stats', {played: 1, streak: 1, best: total});
  const sq = s => s >= 80 ? '🟩' : s >= 40 ? '🟨' : '🟥';
- const share = `The Daily Seven No. ${NUM} — ${total}/700\n${S.scores.map(sq).join('')}\nthedailyseven.com`;
+ const share = `${T('The Daily Seven No. {}', NUM)} — ${total}/700\n${S.scores.map(sq).join('')}\nthedailyseven.com`;
  const v = total >= 600 ? 'Off the charts.' : total >= 450 ? 'Seriously strong.' : total >= 300 ? 'Solid run.' : 'Systems recharging — tomorrow brings a new seven.';
  card(`<div class="hero res"><div class="hero-t"><p class="kicker">Today's score · No. ${NUM}</p><div class="big">${total}<small>/700</small></div><p class="lede strong">${v}</p>
   <div class="stats"><div><b>${st.streak}</b><span>Day streak</span></div><div><b>${st.played}</b><span>Played</span></div><div><b>${st.best}</b><span>Best</span></div></div></div>
@@ -1028,7 +1032,7 @@ function results() {
   <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#leagues">👑 Leagues</a><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(x => x.style.width = x.dataset.w + '%'));
  board(total);
- $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(share + (LAST_PCT != null ? `\nBetter than ${LAST_PCT}% of players worldwide` : '')); $('#cp').textContent = 'Copied!'; } catch (e) { $('#cp').textContent = 'Copy blocked here'; } };
+ $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(share + (LAST_PCT != null ? '\n' + T('Better than {}% of players worldwide', LAST_PCT) : '')); $('#cp').textContent = 'Copied!'; } catch (e) { $('#cp').textContent = 'Copy blocked here'; } };
  const tick = () => { const e = $('#cd'); if (!e) return clearInterval(iv); const m = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - new Date(); if (m <= 0) { e.textContent = 'A new seven is ready — refresh!'; return; }
   e.textContent = `Next seven in ${Math.floor(m / 36e5)}h ${String(Math.floor(m % 36e5 / 6e4)).padStart(2, '0')}m ${String(Math.floor(m % 6e4 / 1e3)).padStart(2, '0')}s`; };
  const iv = setInterval(tick, 1000); tick();
@@ -1091,7 +1095,7 @@ function playerCard(name, entries, start) {
   const e = entries[at], line = e.day === TODAY ? LINE : lineup(e.day), mine = e.day === TODAY && S && S.scores.length ? S.scores : null;
   const total = e.rounds ? e.rounds.reduce((a, b) => a + (+b || 0), 0) : 0;
   const tabs = entries.length > 1 ? `<div class="pctabs">${entries.map((x, k) => `<button class="${k === at ? 'on' : ''}" data-k="${k}" ${x.rounds ? '' : 'disabled'}>${esc(x.label)}${x.rounds ? `<b>${x.rounds.reduce((a, b) => a + (+b || 0), 0)}</b>` : '<b>–</b>'}</button>`).join('')}</div>` : '';
-  $('#pcb').innerHTML = `<p class="kicker">${esc(e.day === TODAY ? 'Today · No. ' + NUM : fmtDay(e.day) + ' · No. ' + (e.day + 1))}</p><h2 id="pcn">${esc(name)}</h2>${tabs}
+  $('#pcb').innerHTML = `<p class="kicker">${esc(e.day === TODAY ? 'Today · No. ' + NUM : fmtDay(e.day) + ' · No. ' + (e.day + 1))}</p><h2 id="pcn" translate="no">${esc(name)}</h2>${tabs}
    ${e.rounds ? `<div class="pctot"><b>${total}</b><span>/700</span>${mine && e.day === TODAY ? `<em>You: ${mine.reduce((a, b) => a + (b || 0), 0)}${S.scores.length < 7 ? ' so far' : ''}</em>` : ''}</div>
    <div class="pcrows">${line.map((k, i) => { const c = k.split('.')[0], cat = CATS.find(x => x.id === c), sc = +e.rounds[i] || 0, me = mine && mine[i] != null ? mine[i] : null;
     return `<div class="pcr" style="--c:${col(c)}"><span class="pci">${icon(c)}</span><span class="pcg"><em>${esc(cat.name)}</em><b>${esc(M[k] ? M[k].name : '')}</b></span><span class="pcbar"><i style="width:${sc}%"></i>${me != null ? `<u style="left:${me}%" title="You: ${me}"></u>` : ''}</span><strong>${sc}</strong></div>`; }).join('')}</div>
@@ -1102,7 +1106,7 @@ function playerCard(name, entries, start) {
 }
 /* ---------- private leagues: weekly totals, Monday to Sunday ---------- */
 const dayDate = d => new Date(2026, 0, 1 + d);
-const fmtDay = d => dayDate(d).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+const fmtDay = d => dayDate(d).toLocaleDateString(window.D7_LOCALE || 'en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
 const LG_ERR = {'no such league': 'No league has that code. Check it and try again.', 'league full': 'That league is full (50 players max).',
  'too many leagues joined': "You're in 20 leagues already. Leave one first.", 'too many leagues created': "You've already created 10 leagues.", 'wrong day': "Your device's date looks wrong. Check it and refresh."};
 const lgErr = e => LG_ERR[String(e && e.message || '')] || "Couldn't reach the leagues right now. Check your connection and try again.";
@@ -1125,7 +1129,7 @@ async function leaguesHome() {
  $('#lgn').onsubmit = async e => { e.preventDefault(); const v = $('#lgnm').value.replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; store.set('name', v); msg('Saving…');
   try { await rpc('league_rename', {p_device: deviceId(), p_name: v}); msg('Name saved.'); } catch (err) { msg(lgErr(err)); } };
  try { const ls = await rpc('my_leagues', {p_device: deviceId(), p_day: TODAY}); const el = $('#lgl'); if (!el) return;
-  el.innerHTML = ls && ls.length ? `<h3>Your leagues</h3>${ls.map(l => `<a class="lgitem" href="#league/${esc(l.code)}"><b>${esc(l.name)}</b><span>${+l.members} player${+l.members === 1 ? '' : 's'} · you: ${(+l.my_total).toLocaleString()} this week</span><em>›</em></a>`).join('')}`
+  el.innerHTML = ls && ls.length ? `<h3>Your leagues</h3>${ls.map(l => `<a class="lgitem" href="#league/${esc(l.code)}"><b translate="no">${esc(l.name)}</b><span>${+l.members} player${+l.members === 1 ? '' : 's'} · you: ${(+l.my_total).toLocaleString()} this week</span><em>›</em></a>`).join('')}`
    : '<p class="small">You\'re not in any leagues yet. Create one below, or join with a code from a friend.</p>';
  } catch (err) { const el = $('#lgl'); if (el) el.innerHTML = `<p class="small">${esc(lgErr(err))}</p>`; }
 }
@@ -1142,25 +1146,25 @@ async function leagueView(code) {
  const rows = mem.map((m, i) => { if (m.total !== prev) { rank = i + 1; prev = m.total; }
   const days = (m.days || []).map((d, k) => `<span class="${d == null ? (k >= ti ? 'fut' : 'miss') : d >= 560 ? 'hi' : d >= 280 ? 'mid' : 'lo'}${k === ti ? ' today' : ''}" title="${fmtDay(ws + k)}: ${d == null ? (k >= ti ? 'still to come' : 'not played') : d}">${d == null ? (k >= ti ? '' : '–') : d}</span>`).join('');
   const crowns = +m.titles ? `<i class="ttl" title="${m.titles} weekly title${m.titles > 1 ? 's' : ''}">👑${m.titles > 1 ? '×' + m.titles : ''}</i>` : '';
-  return `<li class="${m.is_me ? 'me' : ''}${rank === 1 && m.total > 0 ? ' lead' : ''}"><span class="rk">${rank}</span><button class="nm pcl" data-m="${i}" title="See ${esc(m.name)}'s rounds">${esc(m.name)}${m.is_me ? ' <em>you</em>' : ''} ${crowns}</button><span class="lgd">${days}</span><b>${(+m.total).toLocaleString()}</b></li>`; }).join('');
+  return `<li class="${m.is_me ? 'me' : ''}${rank === 1 && m.total > 0 ? ' lead' : ''}"><span class="rk">${rank}</span><button class="nm pcl" data-m="${i}" title="${esc(T('See {}\'s rounds', m.name))}"><span translate="no">${esc(m.name)}</span>${m.is_me ? ' <em>you</em>' : ''} ${crowns}</button><span class="lgd">${days}</span><b>${(+m.total).toLocaleString()}</b></li>`; }).join('');
  const ch = v.champions || [];
  const champ = ch.length ? `<div class="champ"><span class="cr">👑</span><div><b>${ch.length > 1 ? 'Joint champions' : 'Last week\'s champion'}</b><span>${ch.map(c => esc(c.name)).join(' & ')} · ${(+ch[0].total).toLocaleString()} points</span></div></div>`
   : (+v.start_week < ws ? '' : '<p class="small">The first champion is crowned when this week ends on Sunday at midnight.</p>');
  const link = `https://thedailyseven.com/#join/${v.code}`;
- lgShell(esc(v.name), `<p class="lede">${fmtDay(ws)} – ${fmtDay(ws + 6)} · <b>${ends}</b>. Your daily scores add up all week; the top total is crowned champion.</p>${champ}
-  <div class="lgtable"><div class="lghead"><span></span><span>Player · tap for rounds</span><span class="lgd">${'MTWTFSS'.split('').map((d, k) => `<span class="${k === ti ? 'today' : ''}">${d}</span>`).join('')}</span><b>Week</b></div><ol class="lgrows">${rows}</ol></div>
+ lgShell(`<span translate="no">${esc(v.name)}</span>`, `<p class="lede">${fmtDay(ws)} – ${fmtDay(ws + 6)} · <b>${ends}</b>. Your daily scores add up all week; the top total is crowned champion.</p>${champ}
+  <div class="lgtable"><div class="lghead"><span></span><span>Player · tap for rounds</span><span class="lgd">${T('MTWTFSS').split('').map((d, k) => `<span class="${k === ti ? 'today' : ''}">${d}</span>`).join('')}</span><b>Week</b></div><ol class="lgrows">${rows}</ol></div>
   ${S.scores.length < 7 && ti >= 0 && ti < 7 ? `<div class="row"><a class="btn" href="#">Play today's seven to add to your total</a></div>` : ''}
   <div class="invite"><div><b>Invite friends</b><span>Code <strong class="code">${esc(v.code)}</strong> · or send the link</span></div><button class="btn" id="lgs">Share invite</button><button class="btn ghost" id="lgcp">Copy link</button></div>
   <p class="toast" id="lgt" aria-live="polite"></p>
   <div class="row"><a class="link" href="#leagues">← Your leagues</a><button class="link danger" id="lglv" style="margin-left:auto">Leave league</button></div>`);
  document.querySelectorAll('.lgrows .pcl').forEach(btn => btn.onclick = () => { const m = mem[+btn.dataset.m], R = m.rounds || [];
-  const entries = [0, 1, 2, 3, 4, 5, 6].filter(k => ws + k <= TODAY).map(k => ({day: ws + k, label: 'MTWTFSS'[k] + ' ' + dayDate(ws + k).getDate(), rounds: R[k] && R[k].length === 7 ? R[k] : null}));
+  const entries = [0, 1, 2, 3, 4, 5, 6].filter(k => ws + k <= TODAY).map(k => ({day: ws + k, label: T('MTWTFSS')[k] + ' ' + dayDate(ws + k).getDate(), rounds: R[k] && R[k].length === 7 ? R[k] : null}));
   let st = -1; for (let k = entries.length - 1; k >= 0; k--) if (entries[k].rounds) { st = k; break; }
   playerCard(m.name, entries.length ? entries : [{day: TODAY, label: 'Today', rounds: null}], st < 0 ? entries.length - 1 : st); });
  const msg = t => { $('#lgt').textContent = t; };
- const text = `Join my league "${v.name}" on The Daily Seven! Seven mini-games a day, scores add up all week. Code: ${v.code}`;
+ const text = T('Join my league "{}" on The Daily Seven! Seven mini-games a day, scores add up all week. Code: {}', v.name, v.code);
  $('#lgcp').onclick = async () => { try { await navigator.clipboard.writeText(link); msg('Invite link copied.'); } catch (e) { msg('Copy blocked here. The code is ' + v.code + '.'); } };
- $('#lgs').onclick = async () => { if (navigator.share) { try { await navigator.share({title: 'The Daily Seven league', text, url: link}); } catch (e) {} } else $('#lgcp').click(); };
+ $('#lgs').onclick = async () => { if (navigator.share) { try { await navigator.share({title: T('The Daily Seven league'), text, url: link}); } catch (e) {} } else $('#lgcp').click(); };
  let sure = false; $('#lglv').onclick = async () => { if (!sure) { sure = true; $('#lglv').textContent = 'Tap again to leave'; return; }
   try { await rpc('league_leave', {p_code: v.code, p_device: deviceId()}); location.hash = '#leagues'; } catch (err) { msg(lgErr(err)); } };
 }

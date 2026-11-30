@@ -370,6 +370,13 @@ button.nm.pcl:hover,button.nm.pcl:focus-visible{color:var(--cyan)}
 .pcbar{position:relative;height:9px;border-radius:5px;background:rgba(255,255,255,.07)}.pcbar i{display:block;height:100%;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
 .pcbar u{position:absolute;top:-4px;width:2px;height:17px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:0 0 4px #fff}
 .pcr strong{font:700 18px var(--disp);text-align:right}
+/* language picker */
+.hright{display:flex;align-items:center;gap:14px}
+.langp{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:10px;border:1px solid var(--edge);background:rgba(255,255,255,.03);font-size:14px;cursor:pointer}
+.langp select{all:unset;cursor:pointer;font:600 13px var(--disp);color:var(--ink);padding-right:2px}
+.langp select option{color:#111;background:#fff}
+.langp:focus-within{border-color:var(--cyan)}
+@media (max-width:560px){.hright{flex-direction:column;align-items:flex-end;gap:6px}}
 /* lab */
 .labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
 .labcat h3{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--c)}.labcat h3 .ic{width:20px;height:20px}
@@ -381,23 +388,24 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.ring .seg{stroke-dashoffset:0}}
 @media (max-width:680px){.hero{grid-template-columns:1fr}.hero-r{order:-1}.ring{max-width:230px}.opts{grid-template-columns:1fr}#meta{align-items:flex-start}.bar{grid-template-columns:8em minmax(0,1fr) 2.4em;font-size:13px}.frame em{width:4.4em}}
 </style>
+<script src="i18n.js?v=20261130j"></script>
 </head>
 <body>
 <div class="sky" aria-hidden="true"><div class="horizon"></div><div class="floor"></div></div>
 <div class="wrap">
- <header><a class="logo" href="#"><b>7</b><span>The Daily <em>Seven</em></span></a><div id="meta"></div></header>
+ <header><a class="logo" href="#" translate="no"><b>7</b><span>The Daily <em>Seven</em></span></a><div class="hright"><label class="langp" translate="no"><span aria-hidden="true">🌐</span><select id="langsel" aria-label="Language"></select></label><div id="meta"></div></div></header>
  <div class="pips" id="pips"></div>
  <main id="app" class="card"><p>Booting today's seven…</p></main>
- <footer>A brand-new line-up every day at midnight. · <a href="how-to-play.html">How to play</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@thedailyseven.com">hello@thedailyseven.com</a></footer>
+ <footer>A brand-new line-up every day at midnight. · <a href="how-to-play.html">How to play</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@thedailyseven.com" translate="no">hello@thedailyseven.com</a></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261130g"></script>
-<script src="data.gen.js?v=20261130g"></script>
-<script src="data2.js?v=20261130g"></script>
-<script src="config.js?v=20261130g"></script>
-<script src="app.js?v=20261130g"></script>
+<script src="data.js?v=20261130i"></script>
+<script src="data.gen.js?v=20261130i"></script>
+<script src="data2.js?v=20261130i"></script>
+<script src="config.js?v=20261130i"></script>
+<script src="app.js?v=20261130i"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
