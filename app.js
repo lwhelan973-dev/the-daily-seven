@@ -939,7 +939,7 @@ function start() {
  practice = false; PR = null; load(); head(-1); const n = S.scores.length;
  card(`<div class="hero"><div class="hero-t"><p class="kicker">Daily challenge · No. ${NUM}</p><h1>Seven games.<br><span>Never the same day twice.</span></h1>
   <p class="lede">Today's line-up has been generated from ${Object.keys(M).length} different mini-games. One shot each, up to 100 points a round.</p>
-  <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button><a class="btn ghost" href="#practice">Practice · unlimited</a><a class="link" href="#lab">Game lab</a></div></div>
+  <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button><a class="btn ghost" href="#practice">Practice · unlimited</a><a class="link" href="#leagues">Leagues</a><a class="link" href="#lab">Game lab</a></div></div>
   <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n >= 7 ? 'points today' : n ? 'points so far' : 'games today')}</div></div>
   <div class="line">${LINE.map((k, i) => { const c = CATS[i], m = M[k], sc = S.scores[i]; return `<div class="li" style="--c:${col(c.id)}">${icon(c.id)}<div><span>${esc(c.name)}</span><b>${esc(m.name)}</b><em>${esc(m.how)}</em></div>${sc != null ? `<strong>${sc}</strong>` : ''}</div>`; }).join('')}</div>`);
  $('#go').onclick = () => round(S.scores.length);
@@ -980,7 +980,7 @@ async function rpc(fn, args) {
  if (/^eyJ/.test(CFG.supabaseKey)) h.Authorization = 'Bearer ' + CFG.supabaseKey;
  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
  try { const r = await fetch(CFG.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {method: 'POST', headers: h, body: JSON.stringify(args), signal: ctl.signal});
-  if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; } finally { clearTimeout(to); }
+  const t = await r.text(); if (!r.ok) { let m = ''; try { m = JSON.parse(t).message || ''; } catch (e) {} throw new Error(m || 'HTTP ' + r.status); } return t ? JSON.parse(t) : null; } finally { clearTimeout(to); }
 }
 function deviceId() { let d = store.get('device', null); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); store.set('device', d); } return d; }
 function playerName() { let n = store.get('name', null); if (!n) { n = 'Player ' + (1000 + Math.floor(Math.random() * 9000)); store.set('name', n); } return n; }
@@ -999,7 +999,7 @@ async function board(total) {
   el.innerHTML = `<div class="lbhead"><div class="pct">${pct == null ? 'First!' : pct + '%'}</div><div><b>${pct == null ? 'You\'re the first player to finish today.' : `You did better than ${pct}% of players today.`}</b><span class="small">Rank ${rank.toLocaleString()} of ${players.toLocaleString()} players worldwide</span></div></div>
    <h3>Today's top 10 · worldwide</h3><ol class="lbl">${top.map((r, i) => row(r, i + 1)).join('')}${!meIn && st.me ? `<li class="gap">⋯</li>${row({name: st.me.name, total: st.me.total, is_me: true}, rank)}` : ''}</ol>
    <label class="small" for="nmi" style="display:block;margin-top:14px">Your name on the leaderboard · shown publicly, so don't use your full real name</label><form class="row" id="nmf" autocomplete="off" style="margin-top:6px"><input class="inp" id="nmi" maxlength="20" value="${esc(playerName())}" aria-label="Your leaderboard name" style="flex:1 1 180px"><button class="btn ghost">Save name</button></form>`;
-  $('#nmf').onsubmit = async e => { e.preventDefault(); const v = $('#nmi').value.replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; store.set('name', v); el.querySelector('#nmf button').textContent = 'Saving…'; await board(total); };
+  $('#nmf').onsubmit = async e => { e.preventDefault(); const v = $('#nmi').value.replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; store.set('name', v); rpc('league_rename', {p_device: deviceId(), p_name: v}).catch(() => {}); el.querySelector('#nmf button').textContent = 'Saving…'; await board(total); };
  } catch (e) {
   if (el.isConnected) el.innerHTML = '<p class="small">The worldwide leaderboard is unavailable right now. Your score is saved on this device — check back later.</p>';
  }
@@ -1018,7 +1018,7 @@ function results() {
   <div class="bars">${LINE.map((k, i) => { const c = k.split('.')[0]; return `<div class="bar" style="--c:${col(c)}"><span>${esc(M[k].name)}</span><div class="tr"><i data-w="${S.scores[i] || 0}"></i></div><b>${S.scores[i] || 0}</b></div>`; }).join('')}</div>
   <section class="lb" id="lb" hidden></section>
   ${supportBox()}
-  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
+  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#leagues">👑 Leagues</a><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(x => x.style.width = x.dataset.w + '%'));
  board(total);
  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(share + (LAST_PCT != null ? `\nBetter than ${LAST_PCT}% of players worldwide` : '')); $('#cp').textContent = 'Copied!'; } catch (e) { $('#cp').textContent = 'Copy blocked here'; } };
@@ -1068,9 +1068,86 @@ function prResults() {
  $('#again7').onclick = practiceStart;
 }
 
+
+/* ---------- private leagues: weekly totals, Monday to Sunday ---------- */
+const dayDate = d => new Date(2026, 0, 1 + d);
+const fmtDay = d => dayDate(d).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+const LG_ERR = {'no such league': 'No league has that code. Check it and try again.', 'league full': 'That league is full (50 players max).',
+ 'too many leagues joined': "You're in 20 leagues already. Leave one first.", 'too many leagues created': "You've already created 10 leagues.", 'wrong day': "Your device's date looks wrong. Check it and refresh."};
+const lgErr = e => LG_ERR[String(e && e.message || '')] || "Couldn't reach the leagues right now. Check your connection and try again.";
+const lgShell = (title, body) => { practice = false; PR = null; load(); head(-2); $('#pips').innerHTML = '';
+ card(`<div class="rhead"><span class="tag" style="--c:var(--pink)">👑 Leagues</span><span class="small">Private · weekly</span></div><h2>${title}</h2>${body}`); };
+const lgOff = () => lgShell('Leagues', '<p class="lede">Leagues aren\'t available right now. Please try again later.</p><div class="row"><a class="link" href="#home">← Main menu</a></div>');
+
+async function leaguesHome() {
+ if (!LB_ON) return lgOff();
+ lgShell('Leagues', `<p class="lede">Make a private league for friends, family or work. Everyone plays the normal daily seven, your scores add up from Monday to Sunday, and the top scorer is crowned champion when the week ends.</p>
+  <div id="lgl" class="lgl"><p class="small">Loading your leagues…</p></div>
+  <div class="lgforms"><form id="lgc" class="lgbox" autocomplete="off"><h3>Create a league</h3><input class="inp" id="lgcn" maxlength="30" placeholder="League name, e.g. The Whelans" aria-label="League name"><button class="btn">Create league</button></form>
+  <form id="lgj" class="lgbox" autocomplete="off"><h3>Join a league</h3><input class="inp code" id="lgjc" maxlength="6" placeholder="6-character code" aria-label="League code" autocapitalize="characters" spellcheck="false"><button class="btn ghost">Join</button></form></div>
+  <form id="lgn" class="row" autocomplete="off" style="margin-top:14px"><label class="small" for="lgnm" style="flex:1 1 100%">Your name in leagues (also used on the worldwide leaderboard)</label><input class="inp" id="lgnm" maxlength="20" value="${esc(playerName())}" style="flex:1 1 180px"><button class="btn ghost">Save name</button></form>
+  <p class="toast" id="lgt" aria-live="polite"></p><div class="row"><a class="link" href="#home">← Main menu</a></div>`);
+ const msg = t => { $('#lgt').textContent = t; };
+ $('#lgc').onsubmit = async e => { e.preventDefault(); const n = $('#lgcn').value.trim(); if (!n) return msg('Give your league a name first.'); msg('Creating…');
+  try { const r = await rpc('league_create', {p_device: deviceId(), p_league: n, p_name: playerName(), p_day: TODAY}); location.hash = '#league/' + r.code; } catch (err) { msg(lgErr(err)); } };
+ $('#lgj').onsubmit = e => { e.preventDefault(); const c = $('#lgjc').value.replace(/[^a-z0-9]/gi, '').toUpperCase(); if (c.length !== 6) return msg('League codes are 6 characters.'); location.hash = '#join/' + c; };
+ $('#lgn').onsubmit = async e => { e.preventDefault(); const v = $('#lgnm').value.replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; store.set('name', v); msg('Saving…');
+  try { await rpc('league_rename', {p_device: deviceId(), p_name: v}); msg('Name saved.'); } catch (err) { msg(lgErr(err)); } };
+ try { const ls = await rpc('my_leagues', {p_device: deviceId(), p_day: TODAY}); const el = $('#lgl'); if (!el) return;
+  el.innerHTML = ls && ls.length ? `<h3>Your leagues</h3>${ls.map(l => `<a class="lgitem" href="#league/${esc(l.code)}"><b>${esc(l.name)}</b><span>${+l.members} player${+l.members === 1 ? '' : 's'} · you: ${(+l.my_total).toLocaleString()} this week</span><em>›</em></a>`).join('')}`
+   : '<p class="small">You\'re not in any leagues yet. Create one below, or join with a code from a friend.</p>';
+ } catch (err) { const el = $('#lgl'); if (el) el.innerHTML = `<p class="small">${esc(lgErr(err))}</p>`; }
+}
+
+async function leagueView(code) {
+ if (!LB_ON) return lgOff();
+ lgShell('Loading league…', '<p class="small">Fetching this week\'s standings…</p>');
+ let v; try { v = await rpc('league_view', {p_code: code, p_device: deviceId(), p_day: TODAY}); }
+ catch (err) { if (/not a member/.test(err.message)) { location.replace('#join/' + code); return; } return lgShell('League', `<p class="lede">${esc(lgErr(err))}</p><div class="row"><a class="link" href="#leagues">← Your leagues</a></div>`); }
+ if (location.hash !== '#league/' + code) return;
+ const ws = +v.week_start, end = dayDate(ws + 7), left = end - new Date(), ti = TODAY - ws;
+ const ends = left > 0 ? `Ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h` : 'Week over: refresh to see the champion';
+ const mem = v.members || []; let rank = 0, prev = null;
+ const rows = mem.map((m, i) => { if (m.total !== prev) { rank = i + 1; prev = m.total; }
+  const days = (m.days || []).map((d, k) => `<span class="${d == null ? (k >= ti ? 'fut' : 'miss') : d >= 560 ? 'hi' : d >= 280 ? 'mid' : 'lo'}${k === ti ? ' today' : ''}" title="${fmtDay(ws + k)}: ${d == null ? (k >= ti ? 'still to come' : 'not played') : d}">${d == null ? (k >= ti ? '' : '–') : d}</span>`).join('');
+  const crowns = +m.titles ? `<i class="ttl" title="${m.titles} weekly title${m.titles > 1 ? 's' : ''}">👑${m.titles > 1 ? '×' + m.titles : ''}</i>` : '';
+  return `<li class="${m.is_me ? 'me' : ''}${rank === 1 && m.total > 0 ? ' lead' : ''}"><span class="rk">${rank}</span><span class="nm">${esc(m.name)}${m.is_me ? ' <em>you</em>' : ''} ${crowns}</span><span class="lgd">${days}</span><b>${(+m.total).toLocaleString()}</b></li>`; }).join('');
+ const ch = v.champions || [];
+ const champ = ch.length ? `<div class="champ"><span class="cr">👑</span><div><b>${ch.length > 1 ? 'Joint champions' : 'Last week\'s champion'}</b><span>${ch.map(c => esc(c.name)).join(' & ')} · ${(+ch[0].total).toLocaleString()} points</span></div></div>`
+  : (+v.start_week < ws ? '' : '<p class="small">The first champion is crowned when this week ends on Sunday at midnight.</p>');
+ const link = `https://thedailyseven.com/#join/${v.code}`;
+ lgShell(esc(v.name), `<p class="lede">${fmtDay(ws)} – ${fmtDay(ws + 6)} · <b>${ends}</b>. Your daily scores add up all week; the top total is crowned champion.</p>${champ}
+  <div class="lgtable"><div class="lghead"><span></span><span>Player</span><span class="lgd">${'MTWTFSS'.split('').map((d, k) => `<span class="${k === ti ? 'today' : ''}">${d}</span>`).join('')}</span><b>Week</b></div><ol class="lgrows">${rows}</ol></div>
+  ${S.scores.length < 7 && ti >= 0 && ti < 7 ? `<div class="row"><a class="btn" href="#">Play today's seven to add to your total</a></div>` : ''}
+  <div class="invite"><div><b>Invite friends</b><span>Code <strong class="code">${esc(v.code)}</strong> · or send the link</span></div><button class="btn" id="lgs">Share invite</button><button class="btn ghost" id="lgcp">Copy link</button></div>
+  <p class="toast" id="lgt" aria-live="polite"></p>
+  <div class="row"><a class="link" href="#leagues">← Your leagues</a><button class="link danger" id="lglv" style="margin-left:auto">Leave league</button></div>`);
+ const msg = t => { $('#lgt').textContent = t; };
+ const text = `Join my league "${v.name}" on The Daily Seven! Seven mini-games a day, scores add up all week. Code: ${v.code}`;
+ $('#lgcp').onclick = async () => { try { await navigator.clipboard.writeText(link); msg('Invite link copied.'); } catch (e) { msg('Copy blocked here. The code is ' + v.code + '.'); } };
+ $('#lgs').onclick = async () => { if (navigator.share) { try { await navigator.share({title: 'The Daily Seven league', text, url: link}); } catch (e) {} } else $('#lgcp').click(); };
+ let sure = false; $('#lglv').onclick = async () => { if (!sure) { sure = true; $('#lglv').textContent = 'Tap again to leave'; return; }
+  try { await rpc('league_leave', {p_code: v.code, p_device: deviceId()}); location.hash = '#leagues'; } catch (err) { msg(lgErr(err)); } };
+}
+
+async function leagueJoin(code) {
+ if (!LB_ON) return lgOff();
+ lgShell('Join a league', '<p class="small">Looking up the league…</p>');
+ let p = null; try { p = await rpc('league_peek', {p_code: code}); } catch (err) { return lgShell('Join a league', `<p class="lede">${esc(lgErr(err))}</p><div class="row"><a class="link" href="#leagues">← Leagues</a></div>`); }
+ if (!p) return lgShell('Join a league', `<p class="lede">No league has the code <b>${esc(code)}</b>. Check it with whoever sent it.</p><div class="row"><a class="link" href="#leagues">← Leagues</a></div>`);
+ try { await rpc('league_view', {p_code: code, p_device: deviceId(), p_day: TODAY}); location.replace('#league/' + code); return; } catch (e) {}
+ lgShell(`Join ${esc(p.name)}?`, `<p class="lede">${+p.members} player${+p.members === 1 ? '' : 's'} so far. Play the daily seven as normal: your scores add up from Monday to Sunday, and the week's top total is crowned champion.</p>
+  <form id="lgjf" class="row" autocomplete="off"><label class="small" for="lgjn" style="flex:1 1 100%">Your name in the league</label><input class="inp" id="lgjn" maxlength="20" value="${esc(playerName())}" style="flex:1 1 180px"><button class="btn">Join league</button></form>
+  <p class="toast" id="lgt" aria-live="polite"></p><div class="row"><a class="link" href="#leagues">← Leagues</a></div>`);
+ $('#lgjf').onsubmit = async e => { e.preventDefault(); const n = $('#lgjn').value.replace(/[<>]/g, '').trim().slice(0, 20) || playerName(); store.set('name', n); $('#lgt').textContent = 'Joining…';
+  try { await rpc('league_join', {p_code: code, p_device: deviceId(), p_name: n}); location.hash = '#league/' + code; } catch (err) { $('#lgt').textContent = lgErr(err); } };
+}
+
 function footerSupport() { const f = document.querySelector('footer'); if (SUPPORT && f && !f.querySelector('.fs')) f.insertAdjacentHTML('beforeend', ` · <a class="fs" href="${esc(SUPPORT)}" target="_blank" rel="noopener">Support the game</a>`); }
 footerSupport();
-function route() { if (location.hash === '#practice') return practiceStart(); if (location.hash === '#lab') return lab(); if (location.hash === '#home') return start(); practice = false; PR = null; load(); if (S.scores.length >= 7) results(); else start(); }
+function route() { const h = location.hash, lm = h.match(/^#(league|join)\/([A-Za-z0-9]{6})$/);
+ if (h === '#leagues') return leaguesHome(); if (lm) return lm[1] === 'league' ? leagueView(lm[2].toUpperCase()) : leagueJoin(lm[2].toUpperCase());
+ if (location.hash === '#practice') return practiceStart(); if (location.hash === '#lab') return lab(); if (location.hash === '#home') return start(); practice = false; PR = null; load(); if (S.scores.length >= 7) results(); else start(); }
 window.addEventListener('hashchange', route);
 route();
 })();

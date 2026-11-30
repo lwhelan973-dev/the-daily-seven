@@ -308,6 +308,35 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .cxsol b{display:block;font:700 15px var(--disp);text-transform:uppercase;color:var(--c)}.cxsol span{font-size:14px}
 .cxg.shake{animation:fno .35s}
 @media (max-width:680px){.crowd li{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;font-size:13px}}
+/* leagues */
+.lgl h3,.lgbox h3{font:700 15px var(--disp);text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:14px 0 8px}
+.lgitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 14px;margin-top:8px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2);color:var(--ink);text-decoration:none}
+.lgitem b{font:700 17px var(--disp)}.lgitem span{grid-column:1;font-size:13px;color:var(--soft)}.lgitem em{grid-row:1/3;grid-column:2;font-style:normal;font-size:24px;color:var(--cyan)}
+.lgitem:hover{border-color:var(--cyan)}
+.lgforms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.lgbox{display:grid;gap:8px;padding:12px 14px 14px;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.02)}.lgbox h3{margin-top:0}
+.inp.code,.code{font-family:var(--disp);letter-spacing:.18em;text-transform:uppercase}
+strong.code{color:var(--cyan);font-size:1.1em}
+.champ{display:flex;align-items:center;gap:14px;margin:12px 0;padding:12px 16px;border-radius:14px;border:1px solid #ffd54a;background:linear-gradient(90deg,rgba(255,213,74,.18),rgba(255,79,163,.08));box-shadow:0 0 22px rgba(255,213,74,.18)}
+.champ .cr{font-size:34px;filter:drop-shadow(0 0 10px #ffd54a)}.champ b{display:block;font:700 13px var(--disp);text-transform:uppercase;letter-spacing:.08em;color:#ffd54a}.champ span{font:700 19px var(--disp)}
+.lgtable{margin-top:12px}
+.lghead,.lgrows li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 64px;gap:10px;align-items:center}
+.lghead{padding:0 12px 6px;font:600 12px var(--disp);color:var(--soft);text-transform:uppercase;letter-spacing:.06em}.lghead b{text-align:right}
+.lgrows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lgrows li{padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid transparent}
+.lgrows li.me{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 10%,transparent)}.lgrows li.lead{box-shadow:inset 3px 0 0 #ffd54a}
+.lgrows .rk{font:700 16px var(--disp);color:var(--soft)}.lgrows li.lead .rk{color:#ffd54a}
+.lgrows .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgrows .nm em{font-style:normal;font-size:11px;color:var(--pink);text-transform:uppercase;letter-spacing:.06em}
+.lgrows .ttl{font-style:normal;font-size:13px}.lgrows b{font:700 19px var(--disp);text-align:right}
+.lgd{display:grid;grid-template-columns:repeat(7,34px);gap:3px}
+.lgd span{height:24px;border-radius:6px;display:grid;place-items:center;font:600 11px var(--disp);background:rgba(255,255,255,.05);color:var(--soft)}
+.lghead .lgd span{background:none;height:auto}.lghead .lgd span.today{color:var(--cyan)}
+.lgrows .lgd span.hi{background:color-mix(in srgb,var(--good) 30%,transparent);color:var(--ink)}.lgrows .lgd span.mid{background:color-mix(in srgb,var(--mid) 28%,transparent);color:var(--ink)}.lgrows .lgd span.lo{background:color-mix(in srgb,var(--bad) 28%,transparent);color:var(--ink)}
+.lgrows .lgd span.fut{background:none;border:1px dashed rgba(255,255,255,.1)}.lgrows .lgd span.today{outline:1.5px solid var(--cyan)}
+.invite{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:14px;border:1px dashed var(--cyan);border-radius:14px}
+.invite div{flex:1 1 200px}.invite b{display:block;font:700 16px var(--disp)}.invite span{font-size:14px;color:var(--soft)}
+.link.danger{color:var(--bad);background:none;border:0;cursor:pointer;font:inherit;text-decoration:underline}
+@media (max-width:560px){.lgd{grid-template-columns:repeat(7,11px);gap:3px}.lgd span{height:11px;font-size:0;border-radius:3px}.lghead .lgd span{font-size:10px;height:auto}.lghead,.lgrows li{grid-template-columns:22px minmax(0,1fr) auto 52px;gap:8px}.lgrows b{font-size:17px}}
 /* lab */
 .labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
 .labcat h3{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--c)}.labcat h3 .ic{width:20px;height:20px}
@@ -331,11 +360,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261130a"></script>
-<script src="data.gen.js?v=20261130a"></script>
-<script src="data2.js?v=20261130a"></script>
-<script src="config.js?v=20261130a"></script>
-<script src="app.js?v=20261130a"></script>
+<script src="data.js?v=20261130b"></script>
+<script src="data.gen.js?v=20261130b"></script>
+<script src="data2.js?v=20261130b"></script>
+<script src="config.js?v=20261130b"></script>
+<script src="app.js?v=20261130b"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
