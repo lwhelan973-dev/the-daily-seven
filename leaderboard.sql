@@ -49,7 +49,7 @@ security definer
 set search_path = public
 as $$
   with mine as (
-    select name, total from scores where day = p_day and device = p_device
+    select name, total, rounds from scores where day = p_day and device = p_device
   )
   select json_build_object(
     'players', (select count(*) from scores where day = p_day),
@@ -58,7 +58,7 @@ as $$
     'me',      (select row_to_json(mine) from mine),
     'top',     coalesce((
                  select json_agg(t)
-                 from (select name, total, (device = p_device) as is_me
+                 from (select name, total, rounds, (device = p_device) as is_me
                        from scores where day = p_day
                        order by total desc, created_at asc
                        limit 10) t

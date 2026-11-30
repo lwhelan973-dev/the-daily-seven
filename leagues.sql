@@ -130,11 +130,12 @@ begin
     select m.device, m.name,
            coalesce((select sum(total) from wk where wk.device = m.device), 0) as total,
            (select json_agg((select wk.total from wk where wk.device = m.device and wk.dow = g) order by g) from generate_series(0, 6) g) as days,
-           (select count(*) from wins where wins.device = m.device) as titles
+           (select count(*) from wins where wins.device = m.device) as titles,
+           (select json_agg((select s.rounds from scores s where s.device = m.device and s.day = ws + g) order by g) from generate_series(0, 6) g) as rounds
     from m)
   select json_build_object(
     'name', l.name, 'code', l.code, 'week_start', ws, 'start_week', l.start_week,
-    'members', (select json_agg(json_build_object('name', r.name, 'is_me', r.device = p_device, 'total', r.total, 'days', r.days, 'titles', r.titles)
+    'members', (select json_agg(json_build_object('name', r.name, 'is_me', r.device = p_device, 'total', r.total, 'days', r.days, 'titles', r.titles, 'rounds', r.rounds)
                  order by r.total desc, r.name) from rows r),
     'champions', (select json_agg(json_build_object('name', m.name, 'total', wins.t)) from wins join m using (device) where wins.w = ws - 7))
   into result;

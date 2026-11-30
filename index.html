@@ -349,6 +349,27 @@ strong.code{color:var(--cyan);font-size:1.1em}
 
 .lineh{font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.1em;color:var(--soft);margin:22px 0 10px}
 @media (max-width:760px){.modes{grid-template-columns:1fr}.mode{padding:12px 14px}}
+/* player cards */
+button.nm.pcl{all:unset;cursor:pointer;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px dashed color-mix(in srgb,var(--cyan) 60%,transparent)}
+button.nm.pcl:hover,button.nm.pcl:focus-visible{color:var(--cyan)}
+.pcwrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(2,4,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:pcin .18s ease-out}
+@keyframes pcin{from{opacity:0}}
+.pc{position:relative;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 20px 18px;border-radius:18px;border:1px solid var(--edge);background:linear-gradient(160deg,#0c1533,#080c22);box-shadow:0 0 40px rgba(56,234,255,.18)}
+.pc h2{margin:2px 40px 10px 0;font:700 26px var(--disp)}
+.pcx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--panel2);color:var(--ink);font-size:16px;cursor:pointer}
+.pctabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0 12px}
+@media (max-width:480px){.pctabs button{font-size:10px;padding:5px 2px}.pctabs button b{font-size:13px}}
+.pctabs button{display:grid;gap:2px;padding:6px 4px;border-radius:9px;border:1px solid var(--edge);background:var(--panel2);color:var(--soft);font:600 12px var(--disp);cursor:pointer}
+.pctabs button b{font-size:15px;color:var(--ink)}.pctabs button.on{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 14%,transparent);color:var(--cyan)}.pctabs button:disabled{opacity:.4;cursor:default}
+.pctot{display:flex;align-items:baseline;gap:6px;margin-bottom:12px}.pctot b{font:700 42px var(--disp);color:var(--cyan);text-shadow:0 0 18px rgba(56,234,255,.5)}.pctot span{color:var(--soft);font:600 18px var(--disp)}.pctot em{margin-left:auto;font-style:normal;font-size:14px;color:var(--pink)}
+.pcrows{display:grid;gap:7px}
+.pcr{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(70px,34%) 36px;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;background:var(--panel2);border-left:3px solid var(--c)}
+.pci{width:30px;height:30px;display:grid;place-items:center;color:var(--c)}.pci svg{width:22px;height:22px}
+.pcg em{display:block;font-style:normal;font-size:11px;color:var(--c);text-transform:uppercase;letter-spacing:.06em}.pcg b{display:block;font-size:14px;line-height:1.25}
+@media (max-width:480px){.pcr{grid-template-columns:30px minmax(0,1fr) minmax(56px,28%) 34px;gap:8px}}
+.pcbar{position:relative;height:9px;border-radius:5px;background:rgba(255,255,255,.07)}.pcbar i{display:block;height:100%;border-radius:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.pcbar u{position:absolute;top:-4px;width:2px;height:17px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:0 0 4px #fff}
+.pcr strong{font:700 18px var(--disp);text-align:right}
 /* lab */
 .labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
 .labcat h3{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--c)}.labcat h3 .ic{width:20px;height:20px}
@@ -372,11 +393,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261130d"></script>
-<script src="data.gen.js?v=20261130d"></script>
-<script src="data2.js?v=20261130d"></script>
-<script src="config.js?v=20261130d"></script>
-<script src="app.js?v=20261130d"></script>
+<script src="data.js?v=20261130g"></script>
+<script src="data.gen.js?v=20261130g"></script>
+<script src="data2.js?v=20261130g"></script>
+<script src="config.js?v=20261130g"></script>
+<script src="app.js?v=20261130g"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

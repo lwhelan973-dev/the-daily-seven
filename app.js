@@ -1001,10 +1001,11 @@ async function board(total) {
   const players = +st.players || 0, below = +st.below || 0, rank = (+st.above || 0) + 1;
   const pct = players > 1 ? Math.round(below / (players - 1) * 100) : null; LAST_PCT = pct;
   const top = st.top || [], meIn = top.some(r => r.is_me);
-  const row = (r, i) => `<li class="${r.is_me ? 'me' : ''}"><span class="rk">${i}</span><span class="nm">${esc(r.name)}${r.is_me ? ' <em>you</em>' : ''}</span><b>${+r.total}</b></li>`;
+  const PL = []; const row = (r, i) => { PL.push(r); return `<li class="${r.is_me ? 'me' : ''}"><span class="rk">${i}</span><button class="nm pcl" data-p="${PL.length - 1}" title="See ${esc(r.name)}'s rounds">${esc(r.name)}${r.is_me ? ' <em>you</em>' : ''}</button><b>${+r.total}</b></li>`; };
   el.innerHTML = `<div class="lbhead"><div class="pct">${pct == null ? 'First!' : pct + '%'}</div><div><b>${pct == null ? 'You\'re the first player to finish today.' : `You did better than ${pct}% of players today.`}</b><span class="small">Rank ${rank.toLocaleString()} of ${players.toLocaleString()} players worldwide</span></div></div>
-   <h3>Today's top 10 · worldwide</h3><ol class="lbl">${top.map((r, i) => row(r, i + 1)).join('')}${!meIn && st.me ? `<li class="gap">⋯</li>${row({name: st.me.name, total: st.me.total, is_me: true}, rank)}` : ''}</ol>
+   <h3>Today's top 10 · worldwide <span class="small" style="text-transform:none;letter-spacing:0">· tap a name to see their rounds</span></h3><ol class="lbl">${top.map((r, i) => row(r, i + 1)).join('')}${!meIn && st.me ? `<li class="gap">⋯</li>${row({name: st.me.name, total: st.me.total, rounds: st.me.rounds, is_me: true}, rank)}` : ''}</ol>
    <label class="small" for="nmi" style="display:block;margin-top:14px">Your name on the leaderboard · shown publicly, so don't use your full real name</label><form class="row" id="nmf" autocomplete="off" style="margin-top:6px"><input class="inp" id="nmi" maxlength="20" value="${esc(playerName())}" aria-label="Your leaderboard name" style="flex:1 1 180px"><button class="btn ghost">Save name</button></form>`;
+  el.querySelectorAll('.pcl').forEach(btn => btn.onclick = () => { const r = PL[+btn.dataset.p]; playerCard(r.name, [{day: TODAY, label: 'Today', rounds: r.rounds && r.rounds.length === 7 ? r.rounds : null}]); });
   $('#nmf').onsubmit = async e => { e.preventDefault(); const v = $('#nmi').value.replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; store.set('name', v); rpc('league_rename', {p_device: deviceId(), p_name: v}).catch(() => {}); el.querySelector('#nmf button').textContent = 'Saving…'; await board(total); };
  } catch (e) {
   if (el.isConnected) el.innerHTML = '<p class="small">The worldwide leaderboard is unavailable right now. Your score is saved on this device — check back later.</p>';
@@ -1045,7 +1046,7 @@ function labPlay(key) {
  M[key].run($('#stage'), ctxFor(key, 0, day, (score, note) => { if (fired) return; fired = true; verdict(Math.round(clamp(score, 0, 100)), note, 'Back to the lab', lab);
   $('#after .row').insertAdjacentHTML('afterbegin', '<button class="btn ghost" id="again">Another one</button>'); $('#again').onclick = () => labPlay(key); }));
 }
-window.D7_TEST = {M, CATS, lineup, labPlay, TODAY};
+window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard};
 
 /* ---------- unlimited practice: endless random sevens ---------- */
 function practiceStart() {
@@ -1075,6 +1076,30 @@ function prResults() {
 }
 
 
+
+/* ---------- player cards: tap a name to see their round-by-round scores ---------- */
+function playerCard(name, entries, start) {
+ // entries: [{day, label, rounds (array of 7) or null}]
+ const old = $('#pcard'); if (old) old.remove();
+ let at = start == null ? Math.max(0, entries.findIndex(e => e.rounds)) : start;
+ document.body.insertAdjacentHTML('beforeend', `<div class="pcwrap" id="pcard" role="dialog" aria-modal="true" aria-labelledby="pcn"><div class="pc"><button class="pcx" id="pcx" aria-label="Close">✕</button><div id="pcb"></div></div></div>`);
+ const close = () => { const w = $('#pcard'); if (w) w.remove(); document.removeEventListener('keydown', esc_); };
+ const esc_ = e => { if (e.key === 'Escape') close(); };
+ document.addEventListener('keydown', esc_);
+ $('#pcard').onclick = e => { if (e.target.id === 'pcard') close(); }; $('#pcx').onclick = close;
+ const draw = () => {
+  const e = entries[at], line = e.day === TODAY ? LINE : lineup(e.day), mine = e.day === TODAY && S && S.scores.length ? S.scores : null;
+  const total = e.rounds ? e.rounds.reduce((a, b) => a + (+b || 0), 0) : 0;
+  const tabs = entries.length > 1 ? `<div class="pctabs">${entries.map((x, k) => `<button class="${k === at ? 'on' : ''}" data-k="${k}" ${x.rounds ? '' : 'disabled'}>${esc(x.label)}${x.rounds ? `<b>${x.rounds.reduce((a, b) => a + (+b || 0), 0)}</b>` : '<b>–</b>'}</button>`).join('')}</div>` : '';
+  $('#pcb').innerHTML = `<p class="kicker">${esc(e.day === TODAY ? 'Today · No. ' + NUM : fmtDay(e.day) + ' · No. ' + (e.day + 1))}</p><h2 id="pcn">${esc(name)}</h2>${tabs}
+   ${e.rounds ? `<div class="pctot"><b>${total}</b><span>/700</span>${mine && e.day === TODAY ? `<em>You: ${mine.reduce((a, b) => a + (b || 0), 0)}${S.scores.length < 7 ? ' so far' : ''}</em>` : ''}</div>
+   <div class="pcrows">${line.map((k, i) => { const c = k.split('.')[0], cat = CATS.find(x => x.id === c), sc = +e.rounds[i] || 0, me = mine && mine[i] != null ? mine[i] : null;
+    return `<div class="pcr" style="--c:${col(c)}"><span class="pci">${icon(c)}</span><span class="pcg"><em>${esc(cat.name)}</em><b>${esc(M[k] ? M[k].name : '')}</b></span><span class="pcbar"><i style="width:${sc}%"></i>${me != null ? `<u style="left:${me}%" title="You: ${me}"></u>` : ''}</span><strong>${sc}</strong></div>`; }).join('')}</div>
+   ${mine ? '<p class="small">The white tick on each bar is your score.</p>' : ''}` : '<p class="lede">No game played that day.</p>'}`;
+  $('#pcb').querySelectorAll('.pctabs button').forEach(b => b.onclick = () => { at = +b.dataset.k; draw(); });
+ };
+ draw(); $('#pcx').focus({preventScroll: true});
+}
 /* ---------- private leagues: weekly totals, Monday to Sunday ---------- */
 const dayDate = d => new Date(2026, 0, 1 + d);
 const fmtDay = d => dayDate(d).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
@@ -1117,17 +1142,21 @@ async function leagueView(code) {
  const rows = mem.map((m, i) => { if (m.total !== prev) { rank = i + 1; prev = m.total; }
   const days = (m.days || []).map((d, k) => `<span class="${d == null ? (k >= ti ? 'fut' : 'miss') : d >= 560 ? 'hi' : d >= 280 ? 'mid' : 'lo'}${k === ti ? ' today' : ''}" title="${fmtDay(ws + k)}: ${d == null ? (k >= ti ? 'still to come' : 'not played') : d}">${d == null ? (k >= ti ? '' : '–') : d}</span>`).join('');
   const crowns = +m.titles ? `<i class="ttl" title="${m.titles} weekly title${m.titles > 1 ? 's' : ''}">👑${m.titles > 1 ? '×' + m.titles : ''}</i>` : '';
-  return `<li class="${m.is_me ? 'me' : ''}${rank === 1 && m.total > 0 ? ' lead' : ''}"><span class="rk">${rank}</span><span class="nm">${esc(m.name)}${m.is_me ? ' <em>you</em>' : ''} ${crowns}</span><span class="lgd">${days}</span><b>${(+m.total).toLocaleString()}</b></li>`; }).join('');
+  return `<li class="${m.is_me ? 'me' : ''}${rank === 1 && m.total > 0 ? ' lead' : ''}"><span class="rk">${rank}</span><button class="nm pcl" data-m="${i}" title="See ${esc(m.name)}'s rounds">${esc(m.name)}${m.is_me ? ' <em>you</em>' : ''} ${crowns}</button><span class="lgd">${days}</span><b>${(+m.total).toLocaleString()}</b></li>`; }).join('');
  const ch = v.champions || [];
  const champ = ch.length ? `<div class="champ"><span class="cr">👑</span><div><b>${ch.length > 1 ? 'Joint champions' : 'Last week\'s champion'}</b><span>${ch.map(c => esc(c.name)).join(' & ')} · ${(+ch[0].total).toLocaleString()} points</span></div></div>`
   : (+v.start_week < ws ? '' : '<p class="small">The first champion is crowned when this week ends on Sunday at midnight.</p>');
  const link = `https://thedailyseven.com/#join/${v.code}`;
  lgShell(esc(v.name), `<p class="lede">${fmtDay(ws)} – ${fmtDay(ws + 6)} · <b>${ends}</b>. Your daily scores add up all week; the top total is crowned champion.</p>${champ}
-  <div class="lgtable"><div class="lghead"><span></span><span>Player</span><span class="lgd">${'MTWTFSS'.split('').map((d, k) => `<span class="${k === ti ? 'today' : ''}">${d}</span>`).join('')}</span><b>Week</b></div><ol class="lgrows">${rows}</ol></div>
+  <div class="lgtable"><div class="lghead"><span></span><span>Player · tap for rounds</span><span class="lgd">${'MTWTFSS'.split('').map((d, k) => `<span class="${k === ti ? 'today' : ''}">${d}</span>`).join('')}</span><b>Week</b></div><ol class="lgrows">${rows}</ol></div>
   ${S.scores.length < 7 && ti >= 0 && ti < 7 ? `<div class="row"><a class="btn" href="#">Play today's seven to add to your total</a></div>` : ''}
   <div class="invite"><div><b>Invite friends</b><span>Code <strong class="code">${esc(v.code)}</strong> · or send the link</span></div><button class="btn" id="lgs">Share invite</button><button class="btn ghost" id="lgcp">Copy link</button></div>
   <p class="toast" id="lgt" aria-live="polite"></p>
   <div class="row"><a class="link" href="#leagues">← Your leagues</a><button class="link danger" id="lglv" style="margin-left:auto">Leave league</button></div>`);
+ document.querySelectorAll('.lgrows .pcl').forEach(btn => btn.onclick = () => { const m = mem[+btn.dataset.m], R = m.rounds || [];
+  const entries = [0, 1, 2, 3, 4, 5, 6].filter(k => ws + k <= TODAY).map(k => ({day: ws + k, label: 'MTWTFSS'[k] + ' ' + dayDate(ws + k).getDate(), rounds: R[k] && R[k].length === 7 ? R[k] : null}));
+  let st = -1; for (let k = entries.length - 1; k >= 0; k--) if (entries[k].rounds) { st = k; break; }
+  playerCard(m.name, entries.length ? entries : [{day: TODAY, label: 'Today', rounds: null}], st < 0 ? entries.length - 1 : st); });
  const msg = t => { $('#lgt').textContent = t; };
  const text = `Join my league "${v.name}" on The Daily Seven! Seven mini-games a day, scores add up all week. Code: ${v.code}`;
  $('#lgcp').onclick = async () => { try { await navigator.clipboard.writeText(link); msg('Invite link copied.'); } catch (e) { msg('Copy blocked here. The code is ' + v.code + '.'); } };
