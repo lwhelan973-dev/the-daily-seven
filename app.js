@@ -953,6 +953,7 @@ function start() {
   <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n >= 7 ? 'points today' : n ? 'points so far' : 'games today')}</div></div>
   <nav class="modes" aria-label="More ways to play">
    <a class="mode" href="#leagues" style="--c:#ffd54a"><span class="mi">👑</span><span><b>Leagues</b><em>Compete with friends every week</em></span><i>›</i></a>
+   <a class="mode" href="#history" style="--c:#ff9f43"><span class="mi">🏆</span><span><b>Leaderboard history</b><em>Top 10 for each of the last 7 days</em></span><i>›</i></a>
    <a class="mode" href="#practice" style="--c:var(--cyan)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6M4 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Practice</b><em>Unlimited random sevens</em></span><i>›</i></a>
    <a class="mode" href="#lab" style="--c:var(--pink)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Game lab</b><em>Try any of the ${Object.keys(M).length - 1} games</em></span><i>›</i></a>
   </nav>
@@ -1035,7 +1036,7 @@ function results() {
   <div class="bars">${LINE.map((k, i) => { const c = k.split('.')[0]; return `<div class="bar" style="--c:${col(c)}"><span>${esc(M[k].name)}</span><div class="tr"><i data-w="${S.scores[i] || 0}"></i></div><b>${S.scores[i] || 0}</b></div>`; }).join('')}</div>
   <section class="lb" id="lb" hidden></section>
   ${supportBox()}
-  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#leagues">👑 Leagues</a><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
+  <div class="row"><button class="btn" id="cp">Copy result</button><a class="btn ghost" href="#leagues">👑 Leagues</a><a class="btn ghost" href="#history">🏆 Past 7 days</a><a class="btn ghost" href="#home">Main menu</a><a class="btn ghost" href="#practice">Keep playing · practice</a><span class="small" id="cd" style="margin-left:auto"></span></div>`);
  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(x => x.style.width = x.dataset.w + '%'));
  board(total);
  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(share + (LAST_PCT != null ? '\n' + T('Better than {}% of players worldwide', LAST_PCT) : '')); $('#cp').textContent = 'Copied!'; } catch (e) { $('#cp').textContent = 'Copy blocked here'; } };
@@ -1109,6 +1110,33 @@ function playerCard(name, entries, start) {
   $('#pcb').querySelectorAll('.pctabs button').forEach(b => b.onclick = () => { at = +b.dataset.k; draw(); });
  };
  draw(); $('#pcx').focus({preventScroll: true});
+}
+/* ---------- leaderboard history: the top 10 for each of the last seven days ---------- */
+function history() {
+ practice = false; PR = null; load(); head(-2); $('#pips').innerHTML = '';
+ const days = [...Array(7)].map((_, i) => TODAY - i), loc = window.D7_LOCALE || 'en-GB', cache = {}, dev = LB_ON ? deviceId() : null; let at = 0;
+ card(`<div class="rhead"><span class="tag" style="--c:#ffd54a">🏆 Leaderboard</span><span class="small">Past 7 days · worldwide</span></div><h2>Leaderboard history</h2>
+  <p class="lede">The top 10 for each of the last seven days. Tap a name to see their rounds.</p>
+  <div class="pctabs" id="hd">${days.map((d, k) => `<button data-k="${k}">${k ? esc(dayDate(d).toLocaleDateString(loc, {weekday: 'short'})) : 'Today'}<b>${dayDate(d).getDate()}</b></button>`).join('')}</div>
+  <section class="lb" id="hb"></section><div class="row"><a class="btn ghost" href="#home">Main menu</a></div>`);
+ if (!LB_ON) { $('#hb').innerHTML = '<p class="small">The worldwide leaderboard is unavailable right now. Please try again later.</p>'; return; }
+ const draw = async () => {
+  const k = at, d = days[k], el = $('#hb'); if (!el) return;
+  $('#hd').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  const title = `<h3>${k === 0 ? 'Today' : k === 1 ? 'Yesterday' : esc(fmtDay(d))} · No. ${d + 1}</h3>`;
+  if (!cache[d]) el.innerHTML = title + '<p class="small">Loading…</p>';
+  let st; try { st = cache[d] || (cache[d] = await rpc('day_stats', {p_day: d, p_device: dev})); } catch (e) { if (at === k && el.isConnected) el.innerHTML = title + '<p class="small">Couldn\'t load this day. Check your connection and try again.</p>'; return; }
+  if (at !== k || !el.isConnected) return;
+  const players = +st.players || 0, top = st.top || [], rank = (+st.above || 0) + 1, meIn = top.some(r => r.is_me), PL = [];
+  const row = (r, i) => { PL.push(r); return `<li class="${r.is_me ? 'me' : ''}"><span class="rk">${i}</span><button class="nm pcl" data-p="${PL.length - 1}" title="${esc(T('See {}\'s rounds', r.name))}"><span translate="no">${esc(r.name)}</span>${r.is_me ? ' <em>you</em>' : ''}</button><b>${+r.total}</b></li>`; };
+  const meLine = st.me ? `You scored ${+st.me.total} · rank ${rank.toLocaleString(loc)} of ${players.toLocaleString(loc)}` : (k === 0 ? 'You haven\'t finished today\'s seven yet.' : 'You didn\'t play this day.');
+  el.innerHTML = title + (players ? `<p class="small">${players === 1 ? '1 player' : `${players.toLocaleString(loc)} players`} · ${meLine}</p>
+   <ol class="lbl">${top.map((r, i) => row(r, i + 1)).join('')}${!meIn && st.me ? `<li class="gap">⋯</li>${row({name: st.me.name, total: st.me.total, rounds: st.me.rounds, is_me: true}, rank)}` : ''}</ol>`
+   : `<p class="small">${k === 0 ? 'No scores yet today.' : 'No scores for this day.'}</p>`);
+  el.querySelectorAll('.pcl').forEach(b => b.onclick = () => { const r = PL[+b.dataset.p]; playerCard(r.name, [{day: d, label: fmtDay(d), rounds: r.rounds && r.rounds.length === 7 ? r.rounds : null}]); });
+ };
+ $('#hd').querySelectorAll('button').forEach(b => b.onclick = () => { at = +b.dataset.k; draw(); });
+ draw();
 }
 /* ---------- private leagues: weekly totals, Monday to Sunday ---------- */
 const dayDate = d => new Date(2026, 0, 1 + d);
@@ -1191,7 +1219,7 @@ async function leagueJoin(code) {
 function footerSupport() { const f = document.querySelector('footer'); if (SUPPORT && f && !f.querySelector('.fs')) f.insertAdjacentHTML('beforeend', ` · <a class="fs" href="${esc(SUPPORT)}" target="_blank" rel="noopener">Support the game</a>`); }
 footerSupport();
 function route() { const h = location.hash, lm = h.match(/^#(league|join)\/([A-Za-z0-9]{6})$/);
- if (h === '#leagues') return leaguesHome(); if (lm) return lm[1] === 'league' ? leagueView(lm[2].toUpperCase()) : leagueJoin(lm[2].toUpperCase());
+ if (h === '#leagues') return leaguesHome(); if (h === '#history') return history(); if (lm) return lm[1] === 'league' ? leagueView(lm[2].toUpperCase()) : leagueJoin(lm[2].toUpperCase());
  if (location.hash === '#practice') return practiceStart(); if (location.hash === '#lab') return lab(); if (location.hash === '#home') return start(); practice = false; PR = null; load(); if (S.scores.length >= 7) results(); else start(); }
 window.addEventListener('hashchange', route);
 route();
