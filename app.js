@@ -22,6 +22,12 @@ const NUM = TODAY + 1;
 /* deterministic picking: walks a fixed shuffle so a pool is used up before anything repeats */
 function permOf(n, salt) { return shuffle([...Array(n).keys()], rng(salt * 7919 + 13)); }
 function pickFrom(pool, salt, day) { const n = pool.length, cyc = Math.floor(day / n), p = shuffle(permOf(n, salt), rng(salt * 31 + cyc * 977 + 5)); return pool[p[((day % n) + n) % n]]; }
+/* From ROTATE_FROM on, a daily game takes the next unused item(s) each time it is dealt, so every pool is used up before anything repeats.
+   Walk position = how many times that game has been dealt since ROTATE_FROM. */
+const ROTATE_FROM = 347;
+const cyclePerm = (n, salt, cyc) => shuffle(permOf(n, salt), rng(salt * 31 + cyc * 977 + 5));
+function nthItems(pool, k, salt, start) { const n = pool.length, out = [], seen = new Set(); let j = start;
+ while (out.length < Math.min(k, n)) { const i = cyclePerm(n, salt, Math.floor(j / n))[j % n]; if (!seen.has(i)) { seen.add(i); out.push(pool[i]); } j++; } return out; }
 function sampleK(pool, k, salt, day) { const p = permOf(pool.length, salt), n = pool.length, s = ((day * k) % n + n) % n; return [...Array(Math.min(k, n))].map((_, i) => pool[p[(s + i) % n]]); }
 
 /* ---------------- categories & modes ---------------- */
@@ -801,7 +807,7 @@ M['eng.connect'] = {name:'Connections', how:'Sort 16 words into four hidden grou
  const CL = ['var(--eng)', 'var(--sci)', 'var(--cyan)', 'var(--hist)'];
  el.innerHTML = `<div id="cxs"></div><div class="cxg" id="cxg"></div><p class="toast" id="cxt" aria-live="polite"></p><div class="row"><span class="small" id="cxm" style="margin-right:auto"></span><button class="btn ghost" id="cxsh" type="button">Shuffle</button><button class="btn ghost" id="cxc" type="button">Clear</button><button class="btn" id="cxgo" disabled>Submit</button></div>`;
  const paint = () => { $('#cxs').innerHTML = solved.map(gi => `<div class="cxsol" style="--c:${CL[solved.indexOf(gi)]}"><b>${esc(P[gi][0])}</b><span>${P[gi].slice(1).map(esc).join(', ')}</span></div>`).join('');
-  $('#cxg').innerHTML = left.map((t, k) => `<button class="cxt ${sel.has(t) ? 'on' : ''}" data-k="${k}" ${over ? 'disabled' : ''}>${esc(t.w)}</button>`).join('');
+  $('#cxg').innerHTML = left.map((t, k) => `<button class="cxt ${sel.has(t) ? 'on' : ''}${Math.max(...t.w.split(' ').map(x => x.length)) > 8 ? ' xl' : Math.max(...t.w.split(' ').map(x => x.length)) > 6 ? ' l' : ''}" data-k="${k}" ${over ? 'disabled' : ''}>${esc(t.w)}</button>`).join('');
   $('#cxm').innerHTML = `Mistakes left: ${'●'.repeat(4 - mistakes)}${'○'.repeat(mistakes)}`; $('#cxgo').disabled = over || sel.size !== 4;
   el.querySelectorAll('.cxt').forEach(b => b.onclick = () => { const t = left[+b.dataset.k]; if (sel.has(t)) sel.delete(t); else if (sel.size < 4) sel.add(t); paint(); }); };
  const msg = t => { $('#cxt').textContent = t; setTimeout(() => { if ($('#cxt') && $('#cxt').textContent === t) $('#cxt').textContent = ''; }, 1800); };
@@ -898,9 +904,13 @@ function start() {
  $('#go').onclick = () => round(S.scores.length);
 }
 
-function ctxFor(key, i, day, onDone) {
- const salt = hash(key), r = rng(salt + day * 131);
- return {r, day, cat: key.split('.')[0], pick: pool => pickFrom(pool, salt, day), sample: (pool, k) => sampleK(pool, k, salt, day),
+const OCC = {};
+function dealtBefore(key, day) { // times this game was in the daily line-up from ROTATE_FROM up to the day before
+ const [c, m] = key.split('.'), ci = CATS.findIndex(x => x.id === c); let n = 0;
+ for (let d = ROTATE_FROM; d < day; d++) { const k = ci + ':' + d; if (!(k in OCC)) OCC[k] = modeFor(ci, d); if (OCC[k] === m) n++; } return n; }
+function ctxFor(key, i, day, onDone, daily) {
+ const salt = hash(key), r = rng(salt + day * 131), rot = daily && day >= ROTATE_FROM, occ = rot ? dealtBefore(key, day) : 0;
+ return {r, day, cat: key.split('.')[0], pick: pool => rot ? nthItems(pool, 1, salt, occ)[0] : pickFrom(pool, salt, day), sample: (pool, k) => rot ? nthItems(pool, k, salt, occ * k) : sampleK(pool, k, salt, day),
   title: (t, l) => { $('#rt').textContent = t; $('#rl').innerHTML = l; }, done: onDone};
 }
 function shell(key, idx, label) {
@@ -917,7 +927,7 @@ function round(i) {
  const key = LINE[i]; head(i); shell(key, i, `Round ${i + 1} of 7`);
  let fired = false;
  const ctx = ctxFor(key, i, TODAY, (score, note) => { if (fired) return; fired = true; score = Math.round(clamp(score, 0, 100)); S.scores[i] = score; S.notes[i] = note; save(); head(i);
-  verdict(score, note, i < 6 ? 'Next round' : 'See your score', () => round(i + 1)); });
+  verdict(score, note, i < 6 ? 'Next round' : 'See your score', () => round(i + 1)); }, true);
  M[key].run($('#stage'), ctx);
 }
 
@@ -927,7 +937,7 @@ function round(i) {
 const rhumb = (la1, lo1, la2, lo2) => { const r = Math.PI / 180; let dl = lo2 - lo1; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
  const dp = Math.log(Math.tan(Math.PI / 4 + la2 * r / 2) / Math.tan(Math.PI / 4 + la1 * r / 2)); return (Math.atan2(dl * r, dp) / r + 360) % 360; };
 M['geo.compass'] = {name:'Compass', how:'Point the needle from one landmark to another.', run(el, ctx) {
- const pool = ctx.sample(D.LANDMARKS, 14), Q = [];
+ const pool = ctx.sample(D.LANDMARKS, 6).concat(shuffle(D.LANDMARKS, ctx.r)), Q = []; // six fresh landmarks a day, topped up at random if two are too close
  for (let i = 0; i < pool.length && Q.length < 3; i++) for (let j = i + 1; j < pool.length && Q.length < 3; j++) {
   const a = pool[i], b = pool[j]; if (Q.some(q => q.includes(a) || q.includes(b))) continue; if (Math.hypot(a[2] - b[2], a[3] - b[3]) > 20) Q.push([a, b]); }
  ctx.title('Which way?', 'Drag the needle to point from the first landmark to the second, the way you would head on a flat world map. Three goes. Within 10° scores full marks.');
@@ -1151,7 +1161,7 @@ function labPlay(key) {
  M[key].run($('#stage'), ctxFor(key, 0, day, (score, note) => { if (fired) return; fired = true; verdict(Math.round(clamp(score, 0, 100)), note, 'Back to the lab', lab);
   $('#after .row').insertAdjacentHTML('afterbegin', '<button class="btn ghost" id="again">Another one</button>'); $('#again').onclick = () => labPlay(key); }));
 }
-window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard};
+window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard, ctxFor};
 
 /* ---------- unlimited practice: endless random sevens ---------- */
 function practiceStart() {
