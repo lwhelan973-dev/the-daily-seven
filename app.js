@@ -2,8 +2,8 @@
 (function () {
 'use strict';
 const D = window.D7;
-/* word rounds in the player's language (lang/<l>.w.js), when there is a pack for it */
-if (window.D7_WORDS) Object.assign(D, window.D7_WORDS);
+/* fills {} slots in a message: T('No. {}', 5) */
+const T = (s, ...a) => { let i = 0; return s.replace(/\{\}/g, () => a[i++]); };
 const fold = s => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -129,7 +129,7 @@ function typed(el, ctx, {items, seconds, per, max, skip, label}) {
 /* slider estimate */
 function slider(el, ctx, {q, min, max, step, ans, tol, unit}) {
  const dec = (String(step).split('.')[1] || '').length;
- const isYear = min >= 1000 && max <= 2100 && step === 1; const fmt = v => Number(v).toLocaleString(window.D7_LOCALE || 'en-GB', {minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: !isYear}) + (unit ? (/^[%°]/.test(unit) ? '' : ' ') + unit : '');
+ const isYear = min >= 1000 && max <= 2100 && step === 1; const fmt = v => Number(v).toLocaleString('en-GB', {minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: !isYear}) + (unit ? (/^[%°]/.test(unit) ? '' : ' ') + unit : '');
  const mid = Math.round(((min + max) / 2) / step) * step;
  el.innerHTML = `<div class="qtext big">${esc(q)}</div><div class="readout" id="sr">${fmt(mid)}</div><div class="rangebox"><input type="range" id="sv" min="${min}" max="${max}" step="${step}" value="${mid}" aria-label="Your estimate"><div class="mark" id="smk" hidden></div></div><div class="ends"><span>${fmt(min)}</span><span>${fmt(max)}</span></div><div class="row end"><button class="btn ghost" id="sm" type="button">−</button><button class="btn ghost" id="sp" type="button">+</button><button class="btn" id="lock">Lock it in</button></div>`;
  const sv = $('#sv'), upd = () => { $('#sr').textContent = fmt(sv.value); sv.style.setProperty('--p', ((sv.value - min) / (max - min) * 100) + '%'); };
@@ -159,7 +159,7 @@ function order(el, ctx, {items, top, bottom}) {
 function autocomplete(inp, ul, list) {
  let items = [], act = -1; ul.setAttribute('translate', 'no');
  const fold = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
- const disp = t => (window.D7_tr ? D7_tr(t) : t), DM = new Map(list.map(t => [fold(disp(t)), t]));
+ const disp = t => t, DM = new Map(list.map(t => [fold(disp(t)), t]));
  inp._canon = v => DM.get(fold(String(v).trim())) || null;
  const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); act = -1; };
  const paint = () => { ul.innerHTML = items.map((t, i) => `<li role="option" id="${ul.id}-${i}" class="${i === act ? 'on' : ''}" aria-selected="${i === act}"><span>${hl(disp(t))}</span></li>`).join(''); inp.setAttribute('aria-activedescendant', act >= 0 ? `${ul.id}-${act}` : '');
@@ -392,7 +392,7 @@ function keys(el, fn) { el.querySelectorAll('.key').forEach(b => b.onclick = () 
 M['eng.wordle'] = {name:'Six-guess word', how:'Crack a five-letter word.', async run(el, ctx) {
  const ans = ctx.pick(D.WORDLE);
  ctx.title('Crack the five-letter word', 'Six guesses. Green: right letter, right place. Amber: in the word elsewhere. Solve in one for 100, then 90, 75, 60, 45, 30.');
- if (!DICT && !D.NO_DICT) { try { DICT = new Set((await (await fetch(window.D7_WORDS ? `words-${window.D7_LANG}.json` : 'words.json')).json()).match(/.{5}/g)); D.WORDLE.forEach(w => DICT.add(w)); } catch (e) { DICT = null; } }
+ if (!DICT) { try { DICT = new Set((await (await fetch('words.json')).json()).match(/.{5}/g)); D.WORDLE.forEach(w => DICT.add(w)); } catch (e) { DICT = null; } }
  const rows = Array(6).fill(''), marks = [], ks = {}; let cur = 0, over = false;
  el.innerHTML = `<div class="wgrid" id="wg">${rows.map((_, r) => `<div class="wrow">${[...Array(5)].map((_, c) => `<div class="wcell" id="c${r}${c}"></div>`).join('')}</div>`).join('')}</div><p class="toast" id="wt" aria-live="polite"></p>${KB(true)}`;
  const paint = () => { for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) { const e = $(`#c${r}${c}`); e.textContent = rows[r][c] || ''; e.className = 'wcell' + (marks[r] ? ' ' + marks[r][c] : rows[r][c] ? ' f' : ''); if (marks[r]) e.style.animationDelay = c * 90 + 'ms'; }
@@ -750,7 +750,7 @@ M['geo.higher'] = {name:'Bigger or smaller', how:'Is the next country bigger or 
  const pool = shuffle(D.AREAS, ctx.r), chain = [pool[0]];
  for (const c of pool.slice(1)) { const l = chain[chain.length - 1]; if (chain.length > 11) break; const ra = Math.max(c[1], l[1]) / Math.min(c[1], l[1]); if (ra >= 1.2 && !chain.includes(c)) chain.push(c); }
  ctx.title('Bigger or smaller?', 'Is the new country bigger or smaller by land area than the one before? One wrong answer ends the run. 10 points per correct call, up to 100, in 60 seconds.');
- const fmt = n => n.toLocaleString(window.D7_LOCALE || 'en-GB') + ' km²'; let i = 0, streak = 0, over = false;
+ const fmt = n => n.toLocaleString('en-GB') + ' km²'; let i = 0, streak = 0, over = false;
  el.innerHTML = `${tbar(60)}<div class="hl" id="hlw"></div><div class="opts two" id="hlb"><button class="opt" data-v="1">▲ Bigger</button><button class="opt" data-v="-1">▼ Smaller</button></div><p class="tally" id="hlt"></p>`;
  const paint = rev => { const a = chain[i], b = chain[i + 1];
   $('#hlw').innerHTML = `<div class="hlc"><span>${esc(a[0])}</span><b>${fmt(a[1])}</b></div><div class="hlvs">vs</div><div class="hlc q ${rev || ''}"><span>${esc(b[0])}</span><b>${rev ? fmt(b[1]) : '?'}</b></div>`;
@@ -859,7 +859,7 @@ let S, practice = false, LINE = lineup(TODAY);
 const KEY = 'v2-' + TODAY;
 function load() { S = store.get(KEY, null); if (!S || !Array.isArray(S.scores)) S = {scores: [], notes: [], line: LINE}; LINE = S.line && S.line.length === 7 ? S.line : LINE; }
 const save = () => { if (!practice) store.set(KEY, S); };
-const dateStr = now.toLocaleDateString(window.D7_LOCALE || 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+const dateStr = now.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
 
 function ring(vals, center, sub) {
  const R = 92, seg = 360 / 7, gap = 5; let s = '';
@@ -1208,7 +1208,7 @@ function playerCard(name, entries, start) {
 /* ---------- leaderboard history: the top 10 for each of the last seven days ---------- */
 function history() {
  practice = false; PR = null; load(); head(-2); $('#pips').innerHTML = '';
- const days = [...Array(7)].map((_, i) => TODAY - i), loc = window.D7_LOCALE || 'en-GB', cache = {}, dev = LB_ON ? deviceId() : null; let at = 0;
+ const days = [...Array(7)].map((_, i) => TODAY - i), loc = 'en-GB', cache = {}, dev = LB_ON ? deviceId() : null; let at = 0;
  card(`<div class="rhead"><span class="tag" style="--c:#ffd54a">🏆 Leaderboard</span><span class="small">Past 7 days · worldwide</span></div><h2>Leaderboard history</h2>
   <p class="lede">The top 10 for each of the last seven days. Tap a name to see their rounds.</p>
   <div class="pctabs" id="hd">${days.map((d, k) => `<button data-k="${k}">${k ? esc(dayDate(d).toLocaleDateString(loc, {weekday: 'short'})) : 'Today'}<b>${dayDate(d).getDate()}</b></button>`).join('')}</div>
@@ -1234,7 +1234,7 @@ function history() {
 }
 /* ---------- private leagues: weekly totals, Monday to Sunday ---------- */
 const dayDate = d => new Date(2026, 0, 1 + d);
-const fmtDay = d => dayDate(d).toLocaleDateString(window.D7_LOCALE || 'en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+const fmtDay = d => dayDate(d).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
 const LG_ERR = {'no such league': 'No league has that code. Check it and try again.', 'league full': 'That league is full (50 players max).',
  'too many leagues joined': "You're in 20 leagues already. Leave one first.", 'too many leagues created': "You've already created 10 leagues.", 'wrong day': "Your device's date looks wrong. Check it and refresh."};
 const lgErr = e => LG_ERR[String(e && e.message || '')] || "Couldn't reach the leagues right now. Check your connection and try again.";
