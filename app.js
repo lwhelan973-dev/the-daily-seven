@@ -1192,9 +1192,13 @@ M['eng.search'] = {name:'Word search', how:'Find the hidden words by dragging ac
 
 /* ---- Entertainment: Films explained badly ---- */
 M['ent.badly'] = {name:'Films explained badly', how:'Name the film from a terrible description.', run(el, ctx) {
- const qs = ctx.sample(D.BADLY, 5), titles = [...new Set(D.FILMS.map(f => f[0]).concat(D.FILM_EXTRA, D.BADLY.map(b => b[0])))];
- ctx.title('Films explained badly', 'Five films described terribly. 50 seconds, 20 points each.');
- mcq(el, ctx, {seconds: 50, cols: 2, items: qs.map(([t, d]) => ({q: d, qh: `<span class="bad">“${esc(d)}”</span>`, opts: opts4(t, titles, ctx.r), ans: t, recap: `“${esc(d)}”`}))});
+ const qs = ctx.sample(D.BADLY, 5);
+ const lev = (a, b) => { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+ const items = qs.map(([t, d]) => { const f = D.FILMS.find(x => x[0] === t), names = [t, ...((f && f[1]) || [])].map(norm);
+  return {p: `<span class="bad">“${esc(d)}”</span>`, a: t, recap: `“${esc(d)}”`,
+   check: v => { const g = norm(v); return names.some(n => g === n || g.replace(/ /g, '') === n.replace(/ /g, '') || (n.length >= 6 && lev(g, n) <= (n.length >= 12 ? 2 : 1))); }}; });
+ ctx.title('Films explained badly', 'Five films described terribly. Type the title. 75 seconds, 20 points each. Small typos are fine. Skip if you are stuck.');
+ typed(el, ctx, {items, seconds: 75, per: 20, max: 100, skip: true, label: 'Film title'});
 }};
 
 /* ---------- worldwide leaderboard (Supabase) ---------- */
