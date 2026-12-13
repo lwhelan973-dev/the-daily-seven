@@ -32,21 +32,23 @@ function sampleK(pool, k, salt, day) { const p = permOf(pool.length, salt), n = 
 
 /* ---------------- categories & modes ---------------- */
 const CATS = [
- {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals'], add:['street','higher','rare'], add2:['compass']},
- {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction'], add:['chain'], add2:['scales','dots']},
- {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross'], add:['connect'], add2:[]},
- {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common'], add2:['emoji']},
- {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common'], add2:['penalty']},
- {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare'], add2:['match']},
- {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare','body'], add2:['memory']}];
+ {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals'], add:['street','higher','rare'], add2:['compass'], add3:['dash']},
+ {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction'], add:['chain'], add2:['scales','dots'], add3:['pop']},
+ {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross'], add:['connect'], add2:[], add3:['vowels','search']},
+ {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common'], add2:['emoji'], add3:['badly']},
+ {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common'], add2:['penalty'], add3:[]},
+ {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare'], add2:['match'], add3:['before']},
+ {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare','body'], add2:['memory'], add3:[]}];
 /* retired games: still named on old days' player cards, never dealt again */
 const RETIRED = new Set(['rare', 'common', 'sprint']);
 /* new games join the daily line-up from No. 334 (30 Nov 2026); earlier days keep their original line-ups */
 const NEW_FROM = 333;
 /* from No. 348 (14 Dec 2026): crowd games and the maths sprint retire, seven new games join */
 const NEW2_FROM = 347;
-CATS.forEach(c => { c.mid = c.modes.concat(c.add); c.all = c.mid.filter(m => !RETIRED.has(m)).concat(c.add2); });
-const modesOn = (c, day) => day >= NEW2_FROM ? c.all : day >= NEW_FROM ? c.mid : c.modes;
+/* from No. 349 (15 Dec 2026): six more games join */
+const NEW3_FROM = 348;
+CATS.forEach(c => { c.mid = c.modes.concat(c.add); c.v2 = c.mid.filter(m => !RETIRED.has(m)).concat(c.add2); c.all = c.v2.concat(c.add3); });
+const modesOn = (c, day) => day >= NEW3_FROM ? c.all : day >= NEW2_FROM ? c.v2 : day >= NEW_FROM ? c.mid : c.modes;
 const M = {}; // mode registry: key 'cat.mode' → {name, how, run(el, ctx)}
 
 const MODE_MEMO = {};
@@ -1087,6 +1089,112 @@ M['sci.memory'] = {name:'Element memory', how:'Flip cards to pair each element w
   if (x.e === y.e) { open.forEach(o => { o.classList.add('ok'); o.disabled = true; }); open = []; pairs++;
    if (pairs === E.length) { disableAll(el); ctx.done(100 - Math.max(0, turns - E.length) * 7, `All ${E.length} pairs in ${turns} turns.`); } return; }
   busy = true; setTimeout(() => { open.forEach(o => o.classList.remove('up')); open = []; busy = false; }, 850); });
+}};
+
+/* ================= MORE NEW GAMES (from No. 349) ================= */
+
+/* ---- History: Before or after — keep the streak going ---- */
+M['hist.before'] = {name:'Before or after', how:'Did it happen before or after the last event? Keep the streak alive.', run(el, ctx) {
+ const pool = ctx.sample(D.EVENTS, 14).concat(shuffle(D.EVENTS, ctx.r)), chain = [pool[0]];
+ for (const e of pool.slice(1)) { if (chain.length >= 11) break; const l = chain[chain.length - 1]; if (!chain.includes(e) && Math.abs(e[1] - l[1]) >= 8) chain.push(e); }
+ const yr = y => y < 0 ? `${-y} BC` : String(y);
+ ctx.title('Before or after?', 'Each new event happened before or after the one above it. Ten in a row scores 100. One wrong answer ends the streak.');
+ el.innerHTML = `<div class="bfa" id="bf"></div><div class="row bfb"><button class="btn ghost" data-v="-1" id="bb">⬆ Before</button><button class="btn ghost" data-v="1" id="ba">After ⬇</button></div><p class="small" id="bs" style="text-align:center"></p>`;
+ let i = 0, over = false;
+ const draw = (reveal, ok) => { const a = chain[i], b = chain[i + 1];
+  $('#bf').innerHTML = `<div class="bfc"><b>${esc(a[0])}</b><span>${yr(a[1])}</span></div><div class="bfvs">then…</div><div class="bfc q ${reveal ? (ok ? 'ok' : 'no') : ''}"><b>${esc(b[0])}</b><span>${reveal ? yr(b[1]) : '?'}</span></div>`;
+  $('#bs').textContent = `Streak: ${i}`; };
+ const end = () => { over = true; disableAll(el); ctx.done(i * 10, i >= 10 ? 'A perfect streak of ten!' : `Your streak: ${i}.`); };
+ el.querySelectorAll('[data-v]').forEach(btn => btn.onclick = () => { if (over) return; const a = chain[i], b = chain[i + 1], ok = Math.sign(b[1] - a[1]) === +btn.dataset.v;
+  draw(true, ok); el.querySelectorAll('[data-v]').forEach(x => x.disabled = true);
+  setTimeout(() => { if (!el.isConnected) return; if (!ok) return end(); i++; if (i >= chain.length - 1 || i >= 10) return end(); el.querySelectorAll('[data-v]').forEach(x => x.disabled = false); draw(false); }, ok ? 700 : 1300); });
+ draw(false);
+}};
+
+/* ---- Geography: Continent dash — 30 seconds of quick-fire continents ---- */
+M['geo.dash'] = {name:'Continent dash', how:'Which continent? As many countries as you can in 30 seconds.', run(el, ctx) {
+ const list = ctx.sample(D.CONTINENTS, 18).concat(shuffle(D.CONTINENTS, ctx.r)), conts = [...new Set(D.CONTINENTS.map(c => c[1]))];
+ ctx.title('Continent dash', 'Tap the right continent for each country. 30 seconds. Each right answer is worth 7 points, each wrong one costs 7.');
+ el.innerHTML = `${tbar(30)}<div class="dash" id="dc"></div><div class="opts two" id="do"></div><p class="small" id="ds" style="text-align:center"></p>`;
+ let i = 0, right = 0, wrong = 0, over = false; const missed = [];
+ const show = () => { const [c, k] = list[i], other = shuffle(conts.filter(x => x !== k), ctx.r)[0], opts = ctx.r() < .5 ? [k, other] : [other, k];
+  $('#dc').innerHTML = `<b class="pop">${esc(c)}</b>`; $('#ds').textContent = `${right} right · ${wrong} wrong`;
+  $('#do').innerHTML = opts.map(o => `<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('');
+  $('#do').querySelectorAll('.opt').forEach(b => b.onclick = () => { if (over) return; if (b.dataset.o === k) right++; else { wrong++; missed.push(`${esc(c)} → <b>${esc(k)}</b>`); const d = $('#dc'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); } i++; show(); }); };
+ const finish = () => { if (over) return; over = true; disableAll(el); ctx.done(right * 7 - wrong * 7, `${right} right, ${wrong} wrong.` + (missed.length ? `<span class="miss">${missed.slice(0, 5).join('<br>')}</span>` : '')); };
+ const stop = timer(el, 30, finish); show();
+}};
+
+/* ---- Maths: Number pop — whack the numbers that fit the rule ---- */
+M['maths.pop'] = {name:'Number pop', how:'Numbers pop up. Tap only the ones that fit the rule.', run(el, ctx) {
+ const r = ctx.r, isPrime = n => { if (n < 2) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
+ const m = 3 + Math.floor(r() * 7), RULES = [[`multiples of ${m}`, n => n % m === 0, 99], ['prime numbers', isPrime, 60], ['square numbers', n => Number.isInteger(Math.sqrt(n)), 144], ['even numbers', n => n % 2 === 0, 99], ['numbers whose digits add up to 10', n => [...String(n)].reduce((a, b) => a + +b, 0) === 10, 99]];
+ const [rule, ok, top] = RULES[Math.floor(r() * RULES.length)];
+ ctx.title(`Tap the ${rule}`, 'Numbers pop up and vanish fast. Tap the ones that fit the rule, leave the rest. 30 seconds. +8 for a hit, −10 for a wrong tap.');
+ el.innerHTML = `${tbar(30)}<div class="pops" id="pg">${[...Array(9)].map((_, k) => `<button class="hole" data-k="${k}" aria-label="Hole ${k + 1}"><span></span></button>`).join('')}</div><p class="small" id="ps" style="text-align:center">Hits 0 · Wrong 0</p>`;
+ const holes = [...el.querySelectorAll('.hole')], live = new Map(); let hits = 0, bad = 0, over = false, t0 = performance.now(), last = -1;
+ const pickNum = () => { const good = r() < .45; for (let k = 0; k < 200; k++) { const n = 1 + Math.floor(r() * top); if (ok(n) === good) return n; } return 1 + Math.floor(r() * top); };
+ const spawn = () => { if (over || !el.isConnected) return; const free = holes.map((h, k) => k).filter(k => !live.has(k) && k !== last); const k = free[Math.floor(r() * free.length)]; last = k;
+  const n = pickNum(), h = holes[k], life = Math.max(700, 1500 - (performance.now() - t0) / 30); h.querySelector('span').textContent = n; h.className = 'hole up';
+  live.set(k, {n, t: setTimeout(() => { live.delete(k); h.className = 'hole'; }, life)});
+  setTimeout(spawn, Math.max(380, 750 - (performance.now() - t0) / 60)); };
+ holes.forEach((h, k) => h.onclick = () => { if (over) return; const c = live.get(k); if (!c) return; clearTimeout(c.t); live.delete(k);
+  if (ok(c.n)) { hits++; h.className = 'hole hit'; } else { bad++; h.className = 'hole bad'; } setTimeout(() => { if (!live.has(k)) h.className = 'hole'; }, 300);
+  $('#ps').textContent = `Hits ${hits} · Wrong ${bad}`; });
+ const finish = () => { if (over) return; over = true; live.forEach(c => clearTimeout(c.t)); disableAll(el); ctx.done(hits * 8 - bad * 10, `${hits} hits, ${bad} wrong taps. The rule was: ${rule}.`); };
+ timer(el, 30, finish); setTimeout(spawn, 500);
+}};
+
+/* ---- English: Vowel thief — phrases with the vowels taken out ---- */
+const VOWEL_POOL = (() => { const P = [], add = (cat, arr) => arr.forEach(a => { const s = String(a).replace(/\s*\(.*?\)/g, '').trim(); const cons = s.toUpperCase().replace(/[^A-Z]/g, '').replace(/[AEIOU]/g, '');
+  if (/^[A-Za-z' .,&-]+$/.test(s) && cons.length >= 5 && cons.length <= 16) P.push([cat, s]); });
+ add('Films', D.FILMS.map(f => f[0])); add('Songs', D.SONGS.map(s => s[0])); add('Famous people', D.FIGURES.map(f => f[0]).concat(D.ENT_PEOPLE.map(f => f[0])));
+ add('Countries', D.CONTINENTS.map(c => c[0])); add('Capital cities', D.CAPITALS.map(c => c[1])); add('Sports stars', D.SPORT_PEOPLE.map(f => f[0]));
+ return P; })();
+M['eng.vowels'] = {name:'Vowel thief', how:'The vowels have been stolen and the spaces moved. What does it say?', run(el, ctx) {
+ const pick = ctx.sample(VOWEL_POOL, 5);
+ const items = pick.map(([cat, s]) => { const cons = s.toUpperCase().replace(/[^A-Z]/g, '').replace(/[AEIOU]/g, ''); let out = '', k = 0;
+  while (k < cons.length) { const n = Math.min(cons.length - k, 2 + Math.floor(ctx.r() * 3)); out += (out ? ' ' : '') + cons.slice(k, k + n); k += n; }
+  return {p: `<div class="vcat">${esc(cat)}</div><div class="vword">${out}</div>`, a: s, recap: `${esc(cat)}: ${out}`, check: v => norm(v) === norm(s) || norm(v).replace(/ /g, '') === norm(s).replace(/ /g, '')}; });
+ ctx.title('Vowel thief', 'Each answer has lost its vowels and its spaces have moved. Type the full answer. Five puzzles, 75 seconds, 20 points each. Skip if you are stuck.');
+ typed(el, ctx, {items, seconds: 75, per: 20, max: 100, skip: true, label: 'Your answer'});
+}};
+
+/* ---- English: Word search — drag across the letters ---- */
+M['eng.search'] = {name:'Word search', how:'Find the hidden words by dragging across the grid.', run(el, ctx) {
+ const P = ctx.pick(D.CONNECT), N = 9, r = ctx.r;
+ const groups = [], words = [];
+ for (const g of shuffle(P, r)) { if (words.length >= 7) break; const ws = g.slice(1).filter(w => /^[A-Z]{3,9}$/.test(w) && !words.includes(w)); if (ws.length < 3) continue; groups.push(g); words.push(...ws); }
+ const grid = [...Array(N)].map(() => Array(N).fill('')), placed = [], DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1]];
+ for (const w of words.sort((a, b) => b.length - a.length)) { for (let t = 0; t < 300; t++) { const [dr, dc] = DIRS[Math.floor(r() * DIRS.length)], r0 = Math.floor(r() * N), c0 = Math.floor(r() * N), cells = [];
+   let fits = true; for (let k = 0; k < w.length; k++) { const rr = r0 + dr * k, cc = c0 + dc * k; if (rr < 0 || rr >= N || cc >= N || (grid[rr][cc] && grid[rr][cc] !== w[k])) { fits = false; break; } cells.push([rr, cc]); }
+   if (!fits) continue; cells.forEach(([rr, cc], k) => grid[rr][cc] = w[k]); placed.push({w, cells}); break; } }
+ const AZ = 'EEEAAAIIOONNRRSSTTLLDDUCMPHGBYFWKVXZJQ'; grid.forEach(row => row.forEach((x, c) => { if (!x) row[c] = AZ[Math.floor(r() * AZ.length)]; }));
+ ctx.title('Word search', `Find ${placed.length} hidden words: ${groups.map(g => esc(g[0])).join(', ')}. Drag from the first letter to the last. 90 seconds.`);
+ el.innerHTML = `${tbar(90)}<div class="ws" id="wsg" style="--n:${N}">${grid.map((row, rr) => row.map((x, cc) => `<div class="wc" data-r="${rr}" data-c="${cc}">${x}</div>`).join('')).join('')}</div><div class="wsl" id="wsl"></div>`;
+ const found = new Set(); let start = null, over = false;
+ const cellAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.classList.contains('wc') ? [+t.dataset.r, +t.dataset.c] : null; };
+ const line = (a, b) => { const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), len = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+  if (!(a[0] === b[0] || a[1] === b[1] || Math.abs(b[0] - a[0]) === Math.abs(b[1] - a[1]))) return null; return [...Array(len + 1)].map((_, k) => [a[0] + dr * k, a[1] + dc * k]); };
+ const cellsEl = [...el.querySelectorAll('.wc')], at = ([rr, cc]) => cellsEl[rr * N + cc];
+ const list = () => { $('#wsl').innerHTML = placed.map(p => `<span class="${found.has(p.w) ? 'got' : ''}">${p.w}</span>`).join(''); };
+ const mark = cells => { cellsEl.forEach(x => x.classList.remove('sel')); (cells || []).forEach(c => at(c).classList.add('sel')); };
+ const g = $('#wsg');
+ g.addEventListener('pointerdown', e => { if (over) return; const c = cellAt(e); if (!c) return; start = c; g.setPointerCapture(e.pointerId); mark([c]); e.preventDefault(); });
+ g.addEventListener('pointermove', e => { if (!start || over) return; const c = cellAt(e); if (c) mark(line(start, c)); });
+ g.addEventListener('pointerup', e => { if (!start || over) return; const c = cellAt(e) || start, cs = line(start, c); start = null; mark(null); if (!cs) return;
+  const s = cs.map(x => grid[x[0]][x[1]]).join(''), back = [...s].reverse().join(''), hit = placed.find(p => !found.has(p.w) && (p.w === s || p.w === back));
+  if (hit) { found.add(hit.w); hit.cells.forEach(x => at(x).classList.add('fnd')); list(); if (found.size === placed.length) finish(); } });
+ const finish = () => { if (over) return; over = true; stop(); placed.filter(p => !found.has(p.w)).forEach(p => p.cells.forEach(x => at(x).classList.add('miss'))); disableAll(el);
+  ctx.done(found.size / placed.length * 100, `${found.size} of ${placed.length} words found.`); };
+ const stop = timer(el, 90, finish); list();
+}};
+
+/* ---- Entertainment: Films explained badly ---- */
+M['ent.badly'] = {name:'Films explained badly', how:'Name the film from a terrible description.', run(el, ctx) {
+ const qs = ctx.sample(D.BADLY, 5), titles = [...new Set(D.FILMS.map(f => f[0]).concat(D.FILM_EXTRA, D.BADLY.map(b => b[0])))];
+ ctx.title('Films explained badly', 'Five films described terribly. 50 seconds, 20 points each.');
+ mcq(el, ctx, {seconds: 50, cols: 2, items: qs.map(([t, d]) => ({q: d, qh: `<span class="bad">“${esc(d)}”</span>`, opts: opts4(t, titles, ctx.r), ans: t, recap: `“${esc(d)}”`}))});
 }};
 
 /* ---------- worldwide leaderboard (Supabase) ---------- */

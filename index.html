@@ -408,6 +408,31 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 .mc.up{background:rgba(56,234,255,.1);border-color:var(--cyan);animation:flip .25s}.mc.up .mb{display:none}.mc.up .mf{display:block}
 .mc.ok{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
 @media (max-width:560px){.mi{font-size:13px;padding:8px 10px}.emo{font-size:38px}}
+
+/* games from No. 349 */
+.bfa{display:grid;gap:8px;max-width:460px;margin:8px auto}
+.bfc{display:grid;gap:4px;padding:14px 16px;border-radius:14px;border:1px solid var(--edge);background:var(--panel2);text-align:center}
+.bfc b{font-size:16px;line-height:1.35}.bfc span{font:700 22px var(--disp);color:var(--hist)}
+.bfc.q span{color:var(--soft)}.bfc.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}.bfc.ok span{color:var(--good)}
+.bfc.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.bfc.no span{color:var(--bad)}
+.bfvs{text-align:center;font-size:12px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.bfb{justify-content:center}.bfb .btn{min-width:140px}
+.dash{min-height:110px;display:grid;place-items:center;text-align:center}.dash b{font:700 clamp(26px,7vw,40px) var(--disp);color:var(--geo)}
+.dash b.pop{animation:pop .25s}
+.pops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:360px;margin:12px auto}
+.hole{aspect-ratio:1;border-radius:50%;border:2px solid var(--edge);background:radial-gradient(circle at 50% 70%,#050a18,#0c1630);cursor:pointer;padding:0;overflow:hidden;position:relative}
+.hole span{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(22px,7vw,34px) var(--disp);color:#0b1020;background:var(--maths);border-radius:50%;transform:translateY(110%);transition:transform .14s}
+.hole.up span{transform:none}.hole.hit span{transform:none;background:var(--good)}.hole.bad span{transform:none;background:var(--bad)}
+.vcat{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--eng);margin-bottom:6px}
+.vword{font:700 clamp(22px,6.5vw,34px) var(--disp);letter-spacing:.06em;word-spacing:.25em}
+.ws{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;max-width:420px;margin:10px auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.wc{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:var(--panel2);border:1px solid var(--edge);font:700 clamp(14px,4.2vw,20px) var(--disp);cursor:pointer}
+.wc.sel{background:color-mix(in srgb,var(--cyan) 35%,transparent);border-color:var(--cyan)}
+.wc.fnd{background:color-mix(in srgb,var(--eng) 30%,transparent);border-color:var(--eng);color:#fff}
+.wc.miss{border-color:var(--bad);color:var(--bad)}
+.wsl{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin-top:8px}.wsl span{font:700 13px var(--disp);letter-spacing:.06em;color:var(--soft)}
+.wsl span.got{text-decoration:line-through;color:var(--good)}
+.bad{display:block;font-size:clamp(17px,4.6vw,21px);line-height:1.4;font-style:italic}
 </style>
 </head>
 <body>
@@ -421,12 +446,12 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261213d"></script>
-<script src="data.gen.js?v=20261213d"></script>
-<script src="data2.js?v=20261213d"></script>
-<script src="data3.js?v=20261213d"></script>
-<script src="config.js?v=20261213d"></script>
-<script src="app.js?v=20261213d"></script>
+<script src="data.js?v=20261213e"></script>
+<script src="data.gen.js?v=20261213e"></script>
+<script src="data2.js?v=20261213e"></script>
+<script src="data3.js?v=20261213e"></script>
+<script src="config.js?v=20261213e"></script>
+<script src="app.js?v=20261213e"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
