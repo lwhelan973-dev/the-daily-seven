@@ -11,7 +11,7 @@
  document.documentElement.lang = LANG;
  window.D7_I18N = {ui: {}, content: {}};
  const ver = (document.currentScript && (document.currentScript.src.split('?v=')[1] || '')) || '';
- if (LANG !== 'en') document.write(`<script src="lang/${LANG}.js?v=${ver}"><\/script>`);
+ if (LANG !== 'en') document.write(`<script src="lang/${LANG}.js?v=${ver}"><\/script><script src="lang/${LANG}.c.js?v=${ver}"><\/script><script src="lang/${LANG}.w.js?v=${ver}"><\/script>`);
 
  window.D7_setLang = l => { try { localStorage.setItem('d7:lang', JSON.stringify(l)); } catch (e) {} location.reload(); };
 
@@ -26,7 +26,7 @@
  let pats = null; const cache = new Map();
  const norm = s => String(s).replace(/\s+/g, ' ').trim();
  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
- const build = () => { const U = D7_I18N.ui; pats = [];
+ const build = () => { const U = Object.assign({}, D7_I18N.content, D7_I18N.ui); pats = [];
   for (const k in U) if (k.includes('{}')) pats.push([new RegExp('^' + k.split('{}').map(esc).join('(.+?)') + '$', 's'), U[k], k.split('{}').length - 1]);
   pats.sort((a, b) => b[0].source.length - a[0].source.length); };
  const fill = (tpl, vals) => { let i = 0; return tpl.replace(/\{(\d*)\}/g, (m, n) => { const v = n ? vals[+n - 1] : vals[i++]; return v == null ? '' : v; }); };

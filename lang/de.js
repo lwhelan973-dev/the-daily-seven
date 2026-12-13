@@ -1,7 +1,7 @@
 /* The Daily Seven: Deutsch */
 Object.assign(window.D7_I18N.ui, {
 "Geography":"Geografie","Maths":"Mathe","English":"Sprache","Entertainment":"Unterhaltung","Sport":"Sport","History":"Geschichte","Science":"Naturwissenschaft",
-"{} of {} correct.":"{} von {} richtig.","Answer":"Antwort","Skip":"Überspringen","{} correct.":"{} richtig.","{} correct":"{} richtig",
+"{} of {} correct.":"{} von {} richtig.","Answer":"Antwort","Skip":"Überspringen","A {}×{} word square — each word reads the same across and down. Fill it in, then lock it in. Score = letters correct.":"Ein {}×{}-Wortquadrat: Jedes Wort liest sich waagerecht und senkrecht gleich. Ausfüllen, dann bestätigen. Punkte = richtige Buchstaben.","{} correct.":"{} richtig.","{} correct":"{} richtig",
 "Lock it in":"Bestätigen","Your estimate":"Deine Schätzung","Exactly right:":"Genau richtig:","You said {}. The answer is":"Du hast {} gesagt. Die Antwort ist",
 "Move up":"Nach oben","Move down":"Nach unten","Perfect order.":"Perfekte Reihenfolge.","{} of {} pairs in the right order.":"{} von {} Paaren in der richtigen Reihenfolge.",
 "Guess":"Raten","Next {}":"Nächstes: {}","— locked —":"— gesperrt —","{} pts":"{} Pkt.","pts":"Pkt.","It was":"Es war","Yes —":"Ja —",", on {} {}.":", bei {} {}.",

@@ -169,8 +169,8 @@ D.ELEMENT_FACTS = [["Potassium","Bananas are famous for containing it."],["Sodiu
 
 /* order games: [title, top label, bottom label, items [label, value, display]] */
 D.SORTS = [
- ["Planets by distance from the Sun","Closest","Farthest",[["Mercury",1,"1st"],["Venus",2,"2nd"],["Earth",3,"3rd"],["Mars",4,"4th"],["Jupiter",5,"5th"],["Saturn",6,"6th"],["Uranus",7,"7th"],["Neptune",8,"8th"]]],
- ["Planets by size","Smallest","Largest",[["Mercury",4879,"4,879 km"],["Mars",6779,"6,779 km"],["Venus",12104,"12,104 km"],["Earth",12742,"12,742 km"],["Neptune",49244,"49,244 km"],["Uranus",50724,"50,724 km"],["Saturn",116460,"116,460 km"],["Jupiter",139820,"139,820 km"]]],
+ ["Planets by distance from the Sun","Closest","Farthest",[["Mercury⁠",1,"1st"],["Venus",2,"2nd"],["Earth",3,"3rd"],["Mars",4,"4th"],["Jupiter",5,"5th"],["Saturn",6,"6th"],["Uranus",7,"7th"],["Neptune",8,"8th"]]],
+ ["Planets by size","Smallest","Largest",[["Mercury⁠",4879,"4,879 km"],["Mars",6779,"6,779 km"],["Venus",12104,"12,104 km"],["Earth",12742,"12,742 km"],["Neptune",49244,"49,244 km"],["Uranus",50724,"50,724 km"],["Saturn",116460,"116,460 km"],["Jupiter",139820,"139,820 km"]]],
  ["Animals by top speed","Slowest","Fastest",[["Garden snail",0.05,"0.05 km/h"],["Giant tortoise",0.3,"0.3 km/h"],["Usain Bolt",44,"44 km/h"],["Grizzly bear",56,"56 km/h"],["Greyhound",72,"72 km/h"],["Cheetah",110,"110 km/h"],["Peregrine falcon (diving)",390,"390 km/h"]]],
  ["Animals by typical adult weight","Lightest","Heaviest",[["Bee hummingbird",0.002,"2 g"],["House cat",4.5,"4.5 kg"],["Adult human",70,"70 kg"],["Lion",190,"190 kg"],["Polar bear",450,"450 kg"],["Giraffe",1200,"1.2 t"],["African elephant",6000,"6 t"],["Blue whale",150000,"150 t"]]],
  ["Light by wavelength","Shortest","Longest",[["Gamma rays",1,"shortest"],["X-rays",2,""],["Ultraviolet",3,""],["Visible light",4,""],["Infrared",5,""],["Microwaves",6,""],["Radio waves",7,"longest"]]],
@@ -181,7 +181,7 @@ D.SORTS = [
  ["Events in Earth's history","Earliest","Most recent",[["Earth forms",-4540,"4.54 bn years ago"],["Cambrian explosion of life",-538,"538 m years ago"],["First dinosaurs",-230,"230 m years ago"],["First flowering plants",-130,"~130 m years ago"],["Dinosaurs wiped out",-66,"66 m years ago"],["First Homo sapiens",-0.3,"~300,000 years ago"],["End of the last ice age",-0.0117,"~11,700 years ago"]]],
  ["pH: acid to alkaline","Most acidic","Most alkaline",[["Battery acid",0,"pH ~0"],["Lemon juice",2,"pH ~2"],["Black coffee",5,"pH ~5"],["Pure water",7,"pH 7"],["Baking soda solution",9,"pH ~9"],["Household bleach",12.5,"pH ~12.5"]]],
  ["Minerals by hardness (Mohs)","Softest","Hardest",[["Talc",1,"1"],["Gypsum",2,"2"],["Calcite",3,"3"],["Fluorite",4,"4"],["Apatite",5,"5"],["Orthoclase feldspar",6,"6"],["Quartz",7,"7"],["Topaz",8,"8"],["Corundum",9,"9"],["Diamond",10,"10"]]],
- ["Planets by number of known moons","Fewest","Most",[["Mercury",0,"0"],["Earth",1,"1"],["Mars",2,"2"],["Neptune",16,"16"],["Uranus",28,"28"]]],
+ ["Planets by number of known moons","Fewest","Most",[["Mercury⁠",0,"0"],["Earth",1,"1"],["Mars",2,"2"],["Neptune",16,"16"],["Uranus",28,"28"]]],
  ["Inventions by date","Earliest","Most recent",[["Printing press",1440,"c.1440"],["Telescope",1608,"1608"],["Steam locomotive",1804,"1804"],["Telephone",1876,"1876"],["Television",1926,"1926"],["World Wide Web",1989,"1989"],["Smartphone (iPhone)",2007,"2007"]]]];
 
 /* [statement, true?, why] */

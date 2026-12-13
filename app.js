@@ -2,6 +2,9 @@
 (function () {
 'use strict';
 const D = window.D7;
+/* word rounds in the player's language (lang/<l>.w.js), when there is a pack for it */
+if (window.D7_WORDS) Object.assign(D, window.D7_WORDS);
+const fold = s => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -9,7 +12,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const store = { get(k, d) { try { const v = localStorage.getItem('d7:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('d7:' + k, JSON.stringify(v)); } catch (e) {} } };
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = s => String(s).toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
 const now = new Date();
 const EPOCH = new Date(2026, 0, 1);
@@ -396,7 +399,7 @@ function keys(el, fn) { el.querySelectorAll('.key').forEach(b => b.onclick = () 
 M['eng.wordle'] = {name:'Six-guess word', how:'Crack a five-letter word.', async run(el, ctx) {
  const ans = ctx.pick(D.WORDLE);
  ctx.title('Crack the five-letter word', 'Six guesses. Green: right letter, right place. Amber: in the word elsewhere. Solve in one for 100, then 90, 75, 60, 45, 30.');
- if (!DICT) { try { DICT = new Set((await (await fetch('words.json')).json()).match(/.{5}/g)); D.WORDLE.forEach(w => DICT.add(w)); } catch (e) { DICT = null; } }
+ if (!DICT && !D.NO_DICT) { try { DICT = new Set((await (await fetch(window.D7_WORDS ? `words-${window.D7_LANG}.json` : 'words.json')).json()).match(/.{5}/g)); D.WORDLE.forEach(w => DICT.add(w)); } catch (e) { DICT = null; } }
  const rows = Array(6).fill(''), marks = [], ks = {}; let cur = 0, over = false;
  el.innerHTML = `<div class="wgrid" id="wg">${rows.map((_, r) => `<div class="wrow">${[...Array(5)].map((_, c) => `<div class="wcell" id="c${r}${c}"></div>`).join('')}</div>`).join('')}</div><p class="toast" id="wt" aria-live="polite"></p>${KB(true)}`;
  const paint = () => { for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) { const e = $(`#c${r}${c}`); e.textContent = rows[r][c] || ''; e.className = 'wcell' + (marks[r] ? ' ' + marks[r][c] : rows[r][c] ? ' f' : ''); if (marks[r]) e.style.animationDelay = c * 90 + 'ms'; }
@@ -417,17 +420,17 @@ M['eng.wordle'] = {name:'Six-guess word', how:'Crack a five-letter word.', async
 M['eng.anagram'] = {name:'Anagram sprint', how:'Unscramble five words in 75 seconds.', run(el, ctx) {
  const ws = ctx.sample(D.ANAGRAMS, 5);
  const items = ws.map(w => { const ok = new Set((D.ANA_OK && D.ANA_OK[w]) || [w]); let s; let k = 0; do { s = shuffle([...w], ctx.r).join(''); } while ((ok.has(s) || s === w) && ++k < 30);
-  return {p: `<div class="scram">${[...s].map(c => `<span>${c.toUpperCase()}</span>`).join('')}</div>`, a: w.toUpperCase(), recap: s.toUpperCase(), check: v => ok.has(v.toLowerCase().replace(/[^a-z]/g, ''))}; });
+  return {p: `<div class="scram">${[...s].map(c => `<span>${c.toUpperCase()}</span>`).join('')}</div>`, a: w.toUpperCase(), recap: s.toUpperCase(), check: v => ok.has(fold(v).replace(/[^a-z]/g, ''))}; });
  ctx.title('Anagram sprint', 'Unscramble each word. Five words, 75 seconds, 20 points each. Skip if you are stuck.');
  typed(el, ctx, {items, seconds: 75, per: 20, max: 100, skip: true, label: 'Unscrambled word'});
 }};
 M['eng.hangman'] = {name:'Letter drop', how:'Guess the hidden word before your shields run out.', run(el, ctx) {
- const [cat, word] = ctx.pick(D.HANGMAN); const W = word.toLowerCase(); const got = new Set(), miss = new Set(); let over = false;
+ const [cat, word] = ctx.pick(D.HANGMAN); const W = fold(word); const got = new Set(), miss = new Set(); let over = false;
  ctx.title(`Category: ${cat}`, 'Guess letters to reveal the word. Six shields — each wrong letter knocks one out. Fewer misses, more points.');
  el.innerHTML = `<div class="shields" id="hs"></div><div class="hword" id="hw"></div>${KB(false)}`;
  const done = () => [...W].every(c => !/[a-z]/.test(c) || got.has(c));
  const paint = () => { $('#hs').innerHTML = [...Array(6)].map((_, i) => `<i class="${i < 6 - miss.size ? 'on' : ''}"></i>`).join('');
-  $('#hw').innerHTML = word.split(' ').map(part => `<span class="hw">${[...part].map(c => `<b class="${got.has(c.toLowerCase()) || over ? 'shown' : ''} ${over && !got.has(c.toLowerCase()) ? 'late' : ''}">${got.has(c.toLowerCase()) || over ? c : ''}</b>`).join('')}</span>`).join('');
+  $('#hw').innerHTML = word.split(' ').map(part => `<span class="hw">${[...part].map(c => { const f = fold(c), sh = got.has(f) || over || !/[a-z]/.test(f); return `<b class="${sh ? 'shown' : ''} ${over && /[a-z]/.test(f) && !got.has(f) ? 'late' : ''}">${sh ? c : ''}</b>`; }).join('')}</span>`).join('');
   el.querySelectorAll('.key').forEach(b => { const k = b.dataset.k; b.className = 'key' + (got.has(k) ? ' g' : miss.has(k) ? ' x' : ''); b.disabled = over || got.has(k) || miss.has(k); }); };
  keys(el, k => { if (over || !/^[a-z]$/.test(k) || got.has(k) || miss.has(k)) return; (W.includes(k) ? got : miss).add(k);
   if (done()) { over = true; paint(); return ctx.done([100, 88, 76, 64, 52, 40][miss.size], `Solved <b>${esc(word)}</b> with ${miss.size} miss${miss.size === 1 ? '' : 'es'}.`); }
@@ -623,7 +626,10 @@ M['sci.numbers'] = {name:'Science estimate', how:'Estimate a number from science
 const ckey = s => norm(s).replace(/ /g, '_').slice(0, 32);
 function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = [...Array(n + 1).keys()];
  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
-function crowdMatch(q, g) { const n = norm(g); if (!n) return null; const names = a => [a.n, ...a.al].map(norm);
+/* the answer's name in the player's language: crowd list first (context-specific), then the general translator */
+const crowdName = (q, a) => { const c = window.D7_I18N && D7_I18N.crowd && D7_I18N.crowd[q.id]; return (c && c[a.n] && c[a.n][0]) || (window.D7_tr ? D7_tr(a.n) : a.n); };
+function crowdMatch(q, g) { const n = norm(g); if (!n) return null; const c = (window.D7_I18N && D7_I18N.crowd && D7_I18N.crowd[q.id]) || {};
+ const names = a => [a.n, ...a.al, crowdName(q, a), ...(c[a.n] || [])].map(norm);
  for (const a of q.a) if (names(a).includes(n)) return a;
  if (n.length >= 5) for (const a of q.a) if (names(a).some(m => m.length >= 5 && lev(m, n) <= (m.length >= 9 ? 2 : 1))) return a;
  return null; }
@@ -657,9 +663,9 @@ const crowd = rare => function (el, ctx) {
    const sorted = rows.slice().sort((a, b) => b.s - a.s), mx = sorted[0].s;
    let show = sorted; if (sorted.length > 12) { const mi = sorted.findIndex(r => r.a === mine); show = sorted.filter((r, i) => i < 5 || i >= sorted.length - 4 || Math.abs(i - mi) <= 1 && mi >= 0); }
    let prev = -1; const lines = show.map(r => { const i = sorted.indexOf(r), gap = prev >= 0 && i > prev + 1 ? '<li class="cgap">⋯</li>' : ''; prev = i;
-    return `${gap}<li class="${r.a === mine ? 'me' : ''}"><span>${esc(r.a.n)}${r.a === mine ? ' <em>you</em>' : ''}</span><i><b style="width:${Math.max(2, r.s / mx * 100)}%"></b></i><strong>${r.s * 100 < 1 ? '<1' : Math.round(r.s * 100)}%</strong></li>`; }).join('');
+    return `${gap}<li class="${r.a === mine ? 'me' : ''}"><span translate="no">${esc(crowdName(q, r.a))}${r.a === mine ? ' <em>' + esc(T('you')) + '</em>' : ''}</span><i><b style="width:${Math.max(2, r.s / mx * 100)}%"></b></i><strong>${r.s * 100 < 1 ? '<1' : Math.round(r.s * 100)}%</strong></li>`; }).join('');
    const basis = live && counts && tot >= 20 ? `Based on ${tot.toLocaleString()} players today.` : live && counts ? `Early estimate. It sharpens as more people play today (${tot} so far).` : 'Estimated popularity.';
-   $('#cb').innerHTML = `<div class="verdict" style="--v:${sc >= 70 ? 'var(--good)' : sc >= 35 ? 'var(--mid)' : 'var(--bad)'}"><div class="pts">${Math.round(sc)}<small>pts</small></div><p>${mine ? `You said <b>${esc(mine.n)}</b>.` : 'No answer in time.'} ${basis}</p></div><ol class="crowd">${lines}</ol>
+   $('#cb').innerHTML = `<div class="verdict" style="--v:${sc >= 70 ? 'var(--good)' : sc >= 35 ? 'var(--mid)' : 'var(--bad)'}"><div class="pts">${Math.round(sc)}<small>pts</small></div><p>${mine ? `You said <b translate="no">${esc(crowdName(q, mine))}</b>.` : 'No answer in time.'} ${basis}</p></div><ol class="crowd">${lines}</ol>
     <div class="row end"><button class="btn" id="cn">${qi < 2 ? 'Next question' : 'Finish'}</button></div>`;
    $('#cn').onclick = () => { qi++; if (qi < 3) return ask(); const avg = got.reduce((a, b) => a + b, 0) / 3;
     ctx.done(avg, `Your three: ${got.map(g => Math.round(g)).join(', ')}. Score = the average.`); };
@@ -1050,7 +1056,7 @@ function labPlay(key) {
  M[key].run($('#stage'), ctxFor(key, 0, day, (score, note) => { if (fired) return; fired = true; verdict(Math.round(clamp(score, 0, 100)), note, 'Back to the lab', lab);
   $('#after .row').insertAdjacentHTML('afterbegin', '<button class="btn ghost" id="again">Another one</button>'); $('#again').onclick = () => labPlay(key); }));
 }
-window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard};
+window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard, crowdMatch};
 
 /* ---------- unlimited practice: endless random sevens ---------- */
 function practiceStart() {

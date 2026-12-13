@@ -1,7 +1,7 @@
 /* The Daily Seven: Italiano */
 Object.assign(window.D7_I18N.ui, {
 "Geography":"Geografia","Maths":"Matematica","English":"Lingua","Entertainment":"Spettacolo","Sport":"Sport","History":"Storia","Science":"Scienze",
-"{} of {} correct.":"{} su {} corrette.","Answer":"Risposta","Skip":"Salta","{} correct.":"{} corrette.","{} correct":"{} corrette",
+"{} of {} correct.":"{} su {} corrette.","Answer":"Risposta","Skip":"Salta","A {}×{} word square — each word reads the same across and down. Fill it in, then lock it in. Score = letters correct.":"Un quadrato di parole {}×{}: ogni parola si legge uguale in orizzontale e in verticale. Compilalo, poi conferma. Punteggio = lettere giuste.","{} correct.":"{} corrette.","{} correct":"{} corrette",
 "Lock it in":"Conferma","Your estimate":"La tua stima","Exactly right:":"Esatto:","You said {}. The answer is":"Hai detto {}. La risposta è",
 "Move up":"Sposta su","Move down":"Sposta giù","Perfect order.":"Ordine perfetto.","{} of {} pairs in the right order.":"{} coppie su {} nell'ordine giusto.",
 "Guess":"Indovina","Next {}":"{} successivo","— locked —":"— bloccato —","{} pts":"{} pt","pts":"pt","It was":"Era","Yes —":"Sì —",", on {} {}.":", {} {}.",
