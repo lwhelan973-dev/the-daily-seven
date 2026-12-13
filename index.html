@@ -387,8 +387,29 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 .enter{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.ring .seg{stroke-dashoffset:0}}
 @media (max-width:680px){.hero{grid-template-columns:1fr}.hero-r{order:-1}.ring{max-width:230px}.opts{grid-template-columns:1fr}#meta{align-items:flex-start}.bar{grid-template-columns:8em minmax(0,1fr) 2.4em;font-size:13px}.frame em{width:4.4em}}
+
+/* new games (No. 348) */
+.cmpq{text-align:center;font-size:17px;line-height:1.5;margin:6px 0 10px}
+.board.dial,.board.scl,.board.dots,.board.pen{max-width:440px;margin:0 auto}
+.wts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.wt{display:grid;gap:2px;min-width:62px;padding:8px 10px;border-radius:12px;border:1px solid var(--edge);background:var(--panel2);color:var(--ink);cursor:pointer}
+.wt b{font:700 20px var(--disp)}.wt span{font-size:11px;color:var(--soft)}
+.wt.r{border-color:var(--cyan);background:rgba(56,234,255,.14)}.wt.l{border-color:var(--maths);background:color-mix(in srgb,var(--maths) 18%,transparent)}
+.board.dots{position:relative}.dgo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.emo{display:block;font-size:44px;letter-spacing:6px;text-align:center;line-height:1.3;margin:4px 0}
+.pres{text-align:center;font:700 26px var(--disp);min-height:1.3em;margin:8px 0 0;letter-spacing:.04em}
+.pres.ok{color:var(--good);text-shadow:0 0 18px color-mix(in srgb,var(--good) 60%,transparent)}.pres.no{color:var(--bad)}
+.mtch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.mtch>div{display:grid;gap:8px;align-content:start}
+.mi{min-height:52px;font-size:14px}.mi.on{border-color:var(--hist);background:color-mix(in srgb,var(--hist) 22%,transparent)}
+.mi.no{border-color:var(--bad);animation:fno .4s}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:440px;margin:6px auto 8px}
+.mc{position:relative;aspect-ratio:3/4;border-radius:12px;border:1px solid var(--edge);background:var(--panel2);cursor:pointer;padding:4px;perspective:600px}
+.mc .mb{font:700 28px var(--disp);color:var(--sci)}.mc .mf{display:none;font-weight:600;font-size:12.5px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:normal}.mc .mf.s{font:700 26px var(--disp)}
+.mc.up{background:rgba(56,234,255,.1);border-color:var(--cyan);animation:flip .25s}.mc.up .mb{display:none}.mc.up .mf{display:block}
+.mc.ok{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
+@media (max-width:560px){.mi{font-size:13px;padding:8px 10px}.emo{font-size:38px}}
 </style>
-<script src="i18n.js?v=20261213a"></script>
+<script src="i18n.js?v=20261213b"></script>
 </head>
 <body>
 <div class="sky" aria-hidden="true"><div class="horizon"></div><div class="floor"></div></div>
@@ -401,11 +422,11 @@ footer{color:var(--soft);font-size:13px;text-align:center;margin-top:22px}footer
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="data.js?v=20261213a"></script>
-<script src="data.gen.js?v=20261213a"></script>
-<script src="data2.js?v=20261213a"></script>
-<script src="config.js?v=20261213a"></script>
-<script src="app.js?v=20261213a"></script>
+<script src="data.js?v=20261213b"></script>
+<script src="data.gen.js?v=20261213b"></script>
+<script src="data2.js?v=20261213b"></script>
+<script src="config.js?v=20261213b"></script>
+<script src="app.js?v=20261213b"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e64bbb8898148de903bad9ce67681a4"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -26,17 +26,21 @@ function sampleK(pool, k, salt, day) { const p = permOf(pool.length, salt), n = 
 
 /* ---------------- categories & modes ---------------- */
 const CATS = [
- {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals'], add:['street','higher','rare']},
- {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction'], add:['chain']},
- {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross'], add:['connect']},
- {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common']},
- {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common']},
- {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare']},
- {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare','body']}];
+ {id:'geo', name:'Geography', modes:['pin','shape','flag','capitals'], add:['street','higher','rare'], add2:['compass']},
+ {id:'maths', name:'Maths', modes:['angle','target','sprint','fraction'], add:['chain'], add2:['scales','dots']},
+ {id:'eng', name:'English', modes:['wordle','anagram','hangman','spelling','cross'], add:['connect'], add2:[]},
+ {id:'ent', name:'Entertainment', modes:['reel','year','songs','chars','mystery'], add:['common'], add2:['emoji']},
+ {id:'sport', name:'Sport', modes:['reaction','jargon','numbers','venue','mystery'], add:['common'], add2:['penalty']},
+ {id:'hist', name:'History', modes:['timeline','year','whoami','first'], add:['rare'], add2:['match']},
+ {id:'sci', name:'Science', modes:['element','sort','tf','numbers','mystery'], add:['rare','body'], add2:['memory']}];
+/* retired games: still named on old days' player cards, never dealt again */
+const RETIRED = new Set(['rare', 'common', 'sprint']);
 /* new games join the daily line-up from No. 334 (30 Nov 2026); earlier days keep their original line-ups */
 const NEW_FROM = 333;
-CATS.forEach(c => c.all = c.modes.concat(c.add));
-const modesOn = (c, day) => day >= NEW_FROM ? c.all : c.modes;
+/* from No. 348 (14 Dec 2026): crowd games and the maths sprint retire, seven new games join */
+const NEW2_FROM = 347;
+CATS.forEach(c => { c.mid = c.modes.concat(c.add); c.all = c.mid.filter(m => !RETIRED.has(m)).concat(c.add2); });
+const modesOn = (c, day) => day >= NEW2_FROM ? c.all : day >= NEW_FROM ? c.mid : c.modes;
 const M = {}; // mode registry: key 'cat.mode' → {name, how, run(el, ctx)}
 
 const MODE_MEMO = {};
@@ -361,18 +365,7 @@ M['maths.target'] = {name:'Target number', how:'Combine six numbers to hit a tri
  const stop = timer(el, 120, finish);
  draw();
 }};
-M['maths.sprint'] = {name:'Mental maths sprint', how:'As many sums as you can in 60 seconds.', run(el, ctx) {
- const r = ctx.r, it = [];
- for (let k = 0; k < 40; k++) { const t = k % 4, lvl = Math.min(3, Math.floor(k / 4)); let a, b, ans, s;
-  if (t === 0) { a = 12 + Math.floor(r() * (40 + lvl * 40)); b = 7 + Math.floor(r() * (30 + lvl * 30)); ans = a + b; s = `${a} + ${b}`; }
-  if (t === 1) { a = 40 + Math.floor(r() * (60 + lvl * 50)); b = 8 + Math.floor(r() * 35); ans = a - b; s = `${a} − ${b}`; }
-  if (t === 2) { a = 3 + Math.floor(r() * (8 + lvl * 2)); b = 4 + Math.floor(r() * (8 + lvl)); ans = a * b; s = `${a} × ${b}`; }
-  if (t === 3) { b = 3 + Math.floor(r() * 9); ans = 3 + Math.floor(r() * (9 + lvl * 2)); a = b * ans; s = `${a} ÷ ${b}`; }
-  it.push({p: `<div class="sum">${s} = ?</div>`, a: String(ans), recap: s, check: v => +v.replace(/\s/g, '') === ans}); }
- it.numeric = true;
- ctx.title('Mental maths sprint', '60 seconds. 10 points per correct answer, up to 100. A wrong answer lets you try again; Skip moves on.');
- typed(el, ctx, {items: it, seconds: 60, per: 10, max: 100, skip: true, label: 'Your answer'});
-}};
+M['maths.sprint'] = {name:'Mental maths sprint', how:'Retired', retired: true, run() {}};
 M['maths.fraction'] = {name:'Split the bar', how:'Slice a bar at an exact fraction.', run(el, ctx) {
  const r = ctx.r; const d = 3 + Math.floor(r() * 10); let n = 1 + Math.floor(r() * (d - 1)); const g = (x, y) => y ? g(y, x % y) : x; const gg = g(n, d);
  const usePct = r() < .4; const val = usePct ? 3 + Math.floor(r() * 94) : n / d * 100; const label = usePct ? `${Math.round(val)}%` : `${n / gg}/${d / gg}`;
@@ -622,66 +615,9 @@ M['sci.numbers'] = {name:'Science estimate', how:'Estimate a number from science
  slider(el, ctx, {q, min: mn, max: mx, step: st, ans: a, tol, unit: u});
 }};
 
-/* ================= CROWD: rarest answer / most common answer ================= */
-const ckey = s => norm(s).replace(/ /g, '_').slice(0, 32);
-function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; let p = [...Array(n + 1).keys()];
- for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
-/* the answer's name in the player's language: crowd list first (context-specific), then the general translator */
-const crowdName = (q, a) => { const c = window.D7_I18N && D7_I18N.crowd && D7_I18N.crowd[q.id]; return (c && c[a.n] && c[a.n][0]) || (window.D7_tr ? D7_tr(a.n) : a.n); };
-function crowdMatch(q, g) { const n = norm(g); if (!n) return null; const c = (window.D7_I18N && D7_I18N.crowd && D7_I18N.crowd[q.id]) || {};
- const names = a => [a.n, ...a.al, crowdName(q, a), ...(c[a.n] || [])].map(norm);
- for (const a of q.a) if (names(a).includes(n)) return a;
- if (n.length >= 5) for (const a of q.a) if (names(a).some(m => m.length >= 5 && lev(m, n) <= (m.length >= 9 ? 2 : 1))) return a;
- return null; }
-/* blend the built-in estimate with real answers: the estimate counts as 30 imaginary players */
-function crowdShares(q, counts, mine) {
- const K = 30, W = q.a.reduce((s, a) => s + a.w, 0); let tot = 0;
- const c = q.a.map(a => { let n = +((counts || {})[ckey(a.n)]) || 0; if (a === mine && n > 0) n--; tot += n; return n; });
- return {tot, rows: q.a.map((a, i) => ({a, n: c[i], s: (a.w / W * K + c[i]) / (K + tot)}))};
-}
-function crowdScore(rows, mine, rare) { const me = rows.find(r => r.a === mine).s; let better = 0, tie = 0;
- rows.forEach(r => { if (r.a === mine) return; if (Math.abs(r.s - me) < 1e-9) tie++; else if (rare ? r.s > me : r.s < me) better++; });
- return 100 * (better + tie / 2) / Math.max(1, rows.length - 1); }
-const crowd = rare => function (el, ctx) {
- const pool = D.CROWD.filter(q => q.cat === ctx.cat), qs = ctx.sample(pool, 3), live = LB_ON && !practice;
- ctx.title(rare ? 'Rarest answer' : 'Crowd pleaser', rare
-  ? 'Three questions. Give a correct answer that as few people as possible would think of. The rarer your answer, the more you score. Your score is the average of the three.'
-  : 'Three questions. Give the answer you think most people would say. The more popular your answer, the more you score. Your score is the average of the three.');
- let qi = 0; const got = [];
- const ask = () => {
-  const q = qs[qi]; let over = false;
-  el.innerHTML = `<div class="qcount">${qs.map((_, k) => `<span class="${k < qi ? (got[k] >= 50 ? 'y' : 'n') : k === qi ? 'c' : ''}"></span>`).join('')}</div>${tbar(30)}
-   <div class="qtext big">${esc(q.q)}</div><p class="small">${rare ? 'Aim for an answer hardly anyone gives.' : 'Aim for the answer most people give.'}</p>
-   <form class="row" id="cf" autocomplete="off"><input class="inp" id="ci" autocapitalize="off" spellcheck="false" placeholder="Type your answer…" aria-label="Your answer" style="flex:1 1 200px"><button class="btn">Lock it in</button></form><p class="toast" id="ct" aria-live="polite"></p><div id="cb"></div>`;
-  const msg = t => { $('#ct').textContent = t; };
-  const finish = async mine => { if (over) return; over = true; stop(); disableAll($('#cf')); msg('');
-   let counts = null;
-   if (mine && live) { $('#cb').innerHTML = '<p class="small">Checking what everyone else said…</p>';
-    try { counts = await rpc('crowd_answer', {p_day: ctx.day, p_qid: q.id, p_device: deviceId(), p_answer: ckey(mine.n)}); } catch (e) { counts = null; } }
-   if (!el.isConnected) return;
-   const {tot, rows} = crowdShares(q, counts, mine), sc = mine ? crowdScore(rows, mine, rare) : 0; got[qi] = sc;
-   const sorted = rows.slice().sort((a, b) => b.s - a.s), mx = sorted[0].s;
-   let show = sorted; if (sorted.length > 12) { const mi = sorted.findIndex(r => r.a === mine); show = sorted.filter((r, i) => i < 5 || i >= sorted.length - 4 || Math.abs(i - mi) <= 1 && mi >= 0); }
-   let prev = -1; const lines = show.map(r => { const i = sorted.indexOf(r), gap = prev >= 0 && i > prev + 1 ? '<li class="cgap">⋯</li>' : ''; prev = i;
-    return `${gap}<li class="${r.a === mine ? 'me' : ''}"><span translate="no">${esc(crowdName(q, r.a))}${r.a === mine ? ' <em>' + esc(T('you')) + '</em>' : ''}</span><i><b style="width:${Math.max(2, r.s / mx * 100)}%"></b></i><strong>${r.s * 100 < 1 ? '<1' : Math.round(r.s * 100)}%</strong></li>`; }).join('');
-   const basis = live && counts && tot >= 20 ? `Based on ${tot.toLocaleString()} players today.` : live && counts ? `Early estimate. It sharpens as more people play today (${tot} so far).` : 'Estimated popularity.';
-   $('#cb').innerHTML = `<div class="verdict" style="--v:${sc >= 70 ? 'var(--good)' : sc >= 35 ? 'var(--mid)' : 'var(--bad)'}"><div class="pts">${Math.round(sc)}<small>pts</small></div><p>${mine ? `You said <b translate="no">${esc(crowdName(q, mine))}</b>.` : 'No answer in time.'} ${basis}</p></div><ol class="crowd">${lines}</ol>
-    <div class="row end"><button class="btn" id="cn">${qi < 2 ? 'Next question' : 'Finish'}</button></div>`;
-   $('#cn').onclick = () => { qi++; if (qi < 3) return ask(); const avg = got.reduce((a, b) => a + b, 0) / 3;
-    ctx.done(avg, `Your three: ${got.map(g => Math.round(g)).join(', ')}. Score = the average.`); };
-   $('#cn').focus({preventScroll: true});
-  };
-  $('#cf').onsubmit = e => { e.preventDefault(); if (over) return; const v = $('#ci').value.trim(); if (!v) return;
-   const m = crowdMatch(q, v); if (!m) { msg(`“${v}” isn't on the list of correct answers. Try another.`); $('#ci').select(); return; } finish(m); };
-  const stop = timer(el, 30, () => finish(null)); $('#ci').focus({preventScroll: true});
- };
- ask();
-};
-M['geo.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
-M['hist.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
-M['sci.rare'] = {name:'Rarest answer', how:'Three questions. Find the answer hardly anyone gives.', run: crowd(true)};
-M['sport.common'] = {name:'Crowd pleaser', how:'Three questions. Give the answer most people give.', run: crowd(false)};
-M['ent.common'] = {name:'Crowd pleaser', how:'Three questions. Give the answer most people give.', run: crowd(false)};
+/* ================= retired games (names kept for old days' player cards) ================= */
+for (const k of ['geo.rare', 'hist.rare', 'sci.rare']) M[k] = {name:'Rarest answer', how:'Retired', retired: true, run() {}};
+for (const k of ['sport.common', 'ent.common']) M[k] = {name:'Crowd pleaser', how:'Retired', retired: true, run() {}};
 
 /* ================= STREET VIEW (GeoGuessr-style, drawn scene) ================= */
 function streetSVG(p, r, show) {
@@ -948,14 +884,14 @@ function card(html) { const a = $('#app'); a.innerHTML = `<div class="enter">${h
 function start() {
  practice = false; PR = null; load(); head(-1); const n = S.scores.length;
  card(`<div class="hero"><div class="hero-t"><p class="kicker">Daily challenge · No. ${NUM}</p><h1>Seven games.<br><span>Never the same day twice.</span></h1>
-  <p class="lede">Today's line-up has been generated from ${Object.keys(M).length - 1} different mini-games. One shot each, up to 100 points a round.</p>
+  <p class="lede">Today's line-up has been generated from ${CATS.reduce((a, c) => a + c.all.length, 0)} different mini-games. One shot each, up to 100 points a round.</p>
   <div class="row"><button class="btn" id="go">${n >= 7 ? 'See today\'s score' : n ? `Resume · round ${n + 1}` : 'Launch today\'s seven'}</button></div></div>
   <div class="hero-r">${ring(n ? S.scores : null, n ? `${S.scores.reduce((a, b) => a + b, 0)}` : '7', n >= 7 ? 'points today' : n ? 'points so far' : 'games today')}</div></div>
   <nav class="modes" aria-label="More ways to play">
    <a class="mode" href="#leagues" style="--c:#ffd54a"><span class="mi">👑</span><span><b>Leagues</b><em>Compete with friends every week</em></span><i>›</i></a>
    <a class="mode" href="#history" style="--c:#ff9f43"><span class="mi">🏆</span><span><b>Leaderboard history</b><em>Top 10 for each of the last 7 days</em></span><i>›</i></a>
    <a class="mode" href="#practice" style="--c:var(--cyan)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6M4 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Practice</b><em>Unlimited random sevens</em></span><i>›</i></a>
-   <a class="mode" href="#lab" style="--c:var(--pink)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Game lab</b><em>Try any of the ${Object.keys(M).length - 1} games</em></span><i>›</i></a>
+   <a class="mode" href="#lab" style="--c:var(--pink)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Game lab</b><em>Try any of the ${CATS.reduce((a, c) => a + c.all.length, 0)} games</em></span><i>›</i></a>
   </nav>
   <h3 class="lineh">Today's line-up</h3>
   <div class="line">${LINE.map((k, i) => { const c = CATS[i], m = M[k], sc = S.scores[i]; return `<div class="li" style="--c:${col(c.id)}">${icon(c.id)}<div><span>${esc(c.name)}</span><b>${esc(m.name)}</b><em>${esc(m.how)}</em></div>${sc != null ? `<strong>${sc}</strong>` : ''}</div>`; }).join('')}</div>`);
@@ -984,6 +920,164 @@ function round(i) {
   verdict(score, note, i < 6 ? 'Next round' : 'See your score', () => round(i + 1)); });
  M[key].run($('#stage'), ctx);
 }
+
+/* ================= NEW GAMES (from No. 348) ================= */
+
+/* ---- Geography: Compass — point from one landmark to another ---- */
+const rhumb = (la1, lo1, la2, lo2) => { const r = Math.PI / 180; let dl = lo2 - lo1; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+ const dp = Math.log(Math.tan(Math.PI / 4 + la2 * r / 2) / Math.tan(Math.PI / 4 + la1 * r / 2)); return (Math.atan2(dl * r, dp) / r + 360) % 360; };
+M['geo.compass'] = {name:'Compass', how:'Point the needle from one landmark to another.', run(el, ctx) {
+ const pool = ctx.sample(D.LANDMARKS, 14), Q = [];
+ for (let i = 0; i < pool.length && Q.length < 3; i++) for (let j = i + 1; j < pool.length && Q.length < 3; j++) {
+  const a = pool[i], b = pool[j]; if (Q.some(q => q.includes(a) || q.includes(b))) continue; if (Math.hypot(a[2] - b[2], a[3] - b[3]) > 20) Q.push([a, b]); }
+ ctx.title('Which way?', 'Drag the needle to point from the first landmark to the second, the way you would head on a flat world map. Three goes. Within 10° scores full marks.');
+ el.innerHTML = `<div class="qcount" id="cq"></div><p class="cmpq" id="ct"></p><div class="board dial"><svg id="cmp" viewBox="-130 -130 260 260"></svg></div><p class="small" id="cr" style="min-height:1.4em;text-align:center"></p><div class="row end"><button class="btn" id="lock" disabled>Lock it in</button></div>`;
+ const svg = $('#cmp'), pt = (d, r) => [r * Math.sin(d * Math.PI / 180), -r * Math.cos(d * Math.PI / 180)];
+ let qi = 0, a = null, drag = false, locked = false; const got = [];
+ const ticks = Array.from({length: 72}, (_, i) => { const [x1, y1] = pt(i * 5, 112), [x2, y2] = pt(i * 5, i % 9 ? 117 : 124); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--geo)" stroke-opacity="${i % 9 ? .25 : .8}"/>`; }).join('');
+ const lab = ['N', 'E', 'S', 'W'].map((t, i) => { const [x, y] = pt(i * 90, 94); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="${i ? '#9fb3d8' : 'var(--pink)'}">${t}</text>`; }).join('');
+ const needle = (d, c, w) => { const [x, y] = pt(d, 82), [bx, by] = pt(d + 180, 22); return `<line x1="${bx}" y1="${by}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`; };
+ const draw = tgt => { svg.innerHTML = `<circle r="122" fill="rgba(56,234,255,.04)" stroke="var(--geo)" stroke-opacity=".35"/>${ticks}${lab}` + (tgt != null ? needle(tgt, 'var(--good)', 6) : '') + (a != null ? needle(a, 'var(--pink)', 5) : '') + '<circle r="7" fill="#dfe9ff"/>'; };
+ const show = () => { const [x, y] = Q[qi]; a = null; locked = false; $('#lock').disabled = true; $('#lock').textContent = 'Lock it in'; $('#cr').textContent = '';
+  $('#cq').innerHTML = Q.map((_, k) => `<span class="${k < qi ? (got[k] >= .7 ? 'y' : 'n') : k === qi ? 'c' : ''}"></span>`).join('');
+  $('#ct').innerHTML = `From <b>${esc(x[1])}</b><br>to <b>${esc(y[1])}</b>`; draw(null); };
+ const upd = e => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 260 - 130, y = (e.clientY - b.top) / b.height * 260 - 130; if (Math.hypot(x, y) < 8) return;
+  a = Math.round((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360); $('#lock').disabled = false; draw(null); };
+ svg.addEventListener('pointerdown', e => { if (locked) return; drag = true; svg.setPointerCapture(e.pointerId); upd(e); });
+ svg.addEventListener('pointermove', e => { if (drag && !locked) upd(e); }); svg.addEventListener('pointerup', () => drag = false);
+ $('#lock').onclick = () => {
+  if (locked) { qi++; if (qi < Q.length) return show(); disableAll(el); const sc = got.reduce((s, v) => s + v, 0) / Q.length * 100;
+   return ctx.done(sc, `Average ${Math.round(got.err.reduce((s, v) => s + v, 0) / Q.length)}° off over ${Q.length} goes.`); }
+  if (a == null) return; locked = true; const [x, y] = Q[qi], t = rhumb(x[2], x[3], y[2], y[3]), err = Math.round(Math.abs(((a - t) % 360 + 540) % 360 - 180));
+  got.push(err <= 10 ? 1 : Math.max(0, 1 - (err - 10) / 80)); (got.err ||= []).push(err); draw(t);
+  $('#cr').textContent = err <= 10 ? `Spot on: ${err}° off.` : `${err}° off. The green needle shows the way.`;
+  $('#lock').textContent = qi < Q.length - 1 ? 'Next' : 'Finish'; };
+ show();
+}};
+
+/* ---- Maths: Balance the scales — put weights on either pan ---- */
+M['maths.scales'] = {name:'Balance the scales', how:'Put weights on either pan to balance the beam.', run(el, ctx) {
+ const r = ctx.r, P = [];
+ while (P.length < 3) { const lvl = P.length, ws = []; while (ws.length < 4 + lvl) { const w = 1 + Math.floor(r() * (12 + lvl * 6)); if (!ws.includes(w)) ws.push(w); }
+  const s = ws.map(() => { const x = r(); return x < .45 ? 1 : x < .45 + .2 + lvl * .08 ? -1 : 0; }); const T = ws.reduce((t, w, i) => t + s[i] * w, 0);
+  if (T >= 5 && T <= 60 && s.filter(Boolean).length >= 2 && (lvl === 0 || s.includes(-1))) P.push({ws: ws.sort((a, b) => a - b), T}); }
+ ctx.title('Balance the scales', 'The left pan holds a load. Tap a weight to put it on the right pan, tap again to move it to the left pan, and once more to take it off. Balance three scales in 90 seconds.');
+ el.innerHTML = `${tbar(90)}<div class="qcount" id="sq"></div><div class="board scl"><svg id="sv" viewBox="0 0 320 190"></svg></div><div class="wts" id="sw"></div><p class="toast" id="st" aria-live="polite"></p>`;
+ let qi = 0, pos = [], over = false, solved = 0, busy = false;
+ const draw = () => { const p = P[qi], L = p.T + p.ws.reduce((t, w, i) => t + (pos[i] === -1 ? w : 0), 0), R = p.ws.reduce((t, w, i) => t + (pos[i] === 1 ? w : 0), 0);
+  const tilt = clamp((R - L) * 2.2, -16, 16), rad = tilt * Math.PI / 180, cx = 160, cy = 62, ex = 110 * Math.cos(rad), ey = 110 * Math.sin(rad);
+  const pan = (x, y, items) => `<g transform="translate(${x},${y})"><line x1="-34" y1="44" x2="0" y2="0" stroke="#9fb3d8"/><line x1="34" y1="44" x2="0" y2="0" stroke="#9fb3d8"/><path d="M-44 44h88l-10 12h-68z" fill="var(--panel2)" stroke="var(--maths)"/>${items}</g>`;
+  const blocks = (arr, load) => { let h = ''; let x = -38; if (load) { h += `<rect x="${x}" y="14" width="40" height="30" rx="4" fill="var(--maths)"/><text x="${x + 20}" y="35" text-anchor="middle" font-size="15" font-weight="700" fill="#0b1020">${p.T}</text>`; x += 44; }
+   for (const w of arr) { h += `<rect x="${x}" y="22" width="${w > 9 ? 26 : 20}" height="22" rx="3" fill="var(--cyan)"/><text x="${x + (w > 9 ? 13 : 10)}" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0b1020">${w}</text>`; x += w > 9 ? 28 : 22; } return h; };
+  $('#sv').innerHTML = `<path d="M160 72l-26 104h52z" fill="var(--panel2)" stroke="var(--edge)"/><line x1="${cx - ex}" y1="${cy - ey}" x2="${cx + ex}" y2="${cy + ey}" stroke="#dfe9ff" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--maths)"/>`
+   + pan(cx - ex, cy - ey, blocks(p.ws.filter((w, i) => pos[i] === -1), true)) + pan(cx + ex, cy + ey, blocks(p.ws.filter((w, i) => pos[i] === 1), false));
+  $('#sw').innerHTML = p.ws.map((w, i) => `<button class="wt ${pos[i] === 1 ? 'r' : pos[i] === -1 ? 'l' : ''}" data-i="${i}" ${over || busy ? 'disabled' : ''}><b>${w}</b><span>${pos[i] === 1 ? 'Right' : pos[i] === -1 ? 'Left' : 'Off'}</span></button>`).join('');
+  $('#sq').innerHTML = P.map((_, k) => `<span class="${k < qi ? 'y' : k === qi ? 'c' : ''}"></span>`).join('');
+  $('#sw').querySelectorAll('.wt').forEach(b => b.onclick = () => { if (over || busy) return; const i = +b.dataset.i; pos[i] = pos[i] === 1 ? -1 : pos[i] === -1 ? 0 : 1; draw(); check(); });
+  return L - R; };
+ const check = () => { const p = P[qi], diff = p.T + p.ws.reduce((t, w, i) => t + (pos[i] === -1 ? w : 0) - (pos[i] === 1 ? w : 0), 0); if (diff !== 0) return;
+  solved++; busy = true; $('#st').textContent = 'Balanced!'; draw(); setTimeout(() => { busy = false; if (!el.isConnected) return; $('#st').textContent = ''; if (over) return; qi++; if (qi >= P.length) return finish(); pos = []; draw(); }, 900); };
+ const finish = () => { if (over) return; over = true; stop(); disableAll(el); ctx.done(solved / P.length * 100, `${solved} of ${P.length} scales balanced.`); };
+ const stop = timer(el, 90, finish); draw();
+}};
+
+/* ---- Maths: Quick count — estimate a flash of dots ---- */
+M['maths.dots'] = {name:'Quick count', how:'Dots flash for a moment. How many were there?', run(el, ctx) {
+ const r = ctx.r, N = [18 + Math.floor(r() * 25), 45 + Math.floor(r() * 40), 90 + Math.floor(r() * 80)], got = [];
+ ctx.title('Quick count', 'A cloud of dots flashes up for 1.5 seconds. Guess how many there were. Three rounds. Within 10% scores full marks.');
+ el.innerHTML = `<div class="qcount" id="dq"></div><div class="board dots"><svg id="dv" viewBox="0 0 320 200"></svg><button class="btn dgo" id="dgo">Show the dots</button></div>
+  <form class="row" id="df" autocomplete="off" hidden><input class="inp" id="di" type="number" inputmode="numeric" min="0" max="999" aria-label="How many dots?" placeholder="How many dots?" style="flex:1 1 140px"><button class="btn">Guess</button></form><p class="small" id="dr" style="min-height:1.4em"></p>`;
+ let qi = 0, pts = [];
+ const scatter = n => { const out = []; let k = 0; while (out.length < n && k++ < 20000) { const x = 14 + r() * 292, y = 14 + r() * 172; if (out.every(([a, b]) => Math.hypot(a - x, b - y) > 9)) out.push([x, y]); } return out; };
+ const hd = () => { $('#dq').innerHTML = N.map((_, k) => `<span class="${k < qi ? (got[k] >= .7 ? 'y' : 'n') : k === qi ? 'c' : ''}"></span>`).join(''); };
+ const go = () => { pts = scatter(N[qi]); const C = ['var(--maths)', 'var(--cyan)', 'var(--pink)'];
+  $('#dgo').hidden = true; $('#dv').innerHTML = pts.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="${C[i % 3]}"/>`).join('');
+  setTimeout(() => { if (!el.isConnected) return; $('#dv').innerHTML = ''; $('#df').hidden = false; $('#di').value = ''; $('#di').focus(); }, 1500); };
+ $('#dgo').onclick = go;
+ $('#df').onsubmit = e => { e.preventDefault(); const v = parseInt($('#di').value, 10); if (!(v >= 0)) return; const n = pts.length, off = Math.abs(v - n) / n;
+  got.push(off <= .1 ? 1 : Math.max(0, 1 - (off - .1) / .5)); $('#df').hidden = true;
+  $('#dv').innerHTML = pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="var(--good)" opacity=".8"/>`).join('');
+  $('#dr').textContent = `There were ${n}. You said ${v}.`; qi++; hd();
+  if (qi >= N.length) { disableAll(el); return ctx.done(got.reduce((s, x) => s + x, 0) / N.length * 100, `Your guesses were ${got.filter(x => x >= 1).length} of ${N.length} within 10%.`); }
+  setTimeout(() => { if (!el.isConnected) return; $('#dr').textContent = ''; $('#dv').innerHTML = ''; $('#dgo').hidden = false; $('#dgo').textContent = 'Next cloud'; }, 1600); };
+ hd();
+}};
+
+/* ---- Entertainment: Emoji films ---- */
+M['ent.emoji'] = {name:'Emoji films', how:'Name the film from a string of emoji.', run(el, ctx) {
+ const qs = ctx.sample(D.EMOJI, 5), titles = D.FILMS.map(f => f[0]).concat(D.FILM_EXTRA);
+ ctx.title('Name the film from the emoji', 'Five films, 45 seconds, 20 points each.');
+ mcq(el, ctx, {seconds: 45, cols: 2, items: qs.map(([t, e]) => ({q: e, qh: `<span class="emo" translate="no">${esc(e)}</span>`, opts: opts4(t, titles, ctx.r), ans: t, recap: e}))});
+}};
+
+/* ---- Sport: Penalty shootout ---- */
+M['sport.penalty'] = {name:'Penalty shootout', how:'Stop the sliders to place your shot. Beat the keeper.', run(el, ctx) {
+ const kr = ctx.r, dives = [...Array(5)].map(() => Math.floor(kr() * 3) - 1);
+ ctx.title('Penalty shootout', 'Five penalties. Tap once to stop the side-to-side slider, then again to stop the height slider. The keeper guesses a side — the top corners are hard to save, but aim too high and it flies over. 20 points a goal.');
+ el.innerHTML = `<div class="qcount" id="pq"></div><div class="board pen"><svg id="pv" viewBox="0 0 320 210"></svg></div><p class="pres" id="pr" aria-live="polite"></p><div class="row end"><button class="btn" id="pk">Shoot</button></div>`;
+ const G = {x0: 40, x1: 280, y0: 46, y1: 168}, res = []; let kick = 0, phase = 0, t0 = performance.now(), sx = .5, sy = .5, raf = 0, anim = null;
+ const speed = () => 1.5 + kick * .35;
+ const draw = () => { const now = performance.now(), t = (now - t0) / 1000;
+  const tri = v => Math.asin(Math.sin(v)) * 2 / Math.PI; // even speed, no lingering at the ends
+  const mx = phase === 0 ? .98 * tri(t * speed() * 2) : sx, my = phase === 1 ? .6 + .6 * tri(t * speed() * 2.3) : phase > 1 ? sy : null;
+  const X = v => 160 + v * 150, Y = v => G.y1 - v * (G.y1 - G.y0);
+  let kx = 160, kw = 34, kh = 64, ky = G.y1 - kh, ball = [160, 196];
+  if (anim) { const p = Math.min(1, (now - anim.t) / 450), e = 1 - (1 - p) ** 3; kx = 160 + anim.d * 78 * e; if (anim.d) { kw = 34 + 30 * e; kh = 64 - 26 * e; ky = G.y1 - kh - 30 * e * (anim.hi ? 1 : 0); }
+   ball = [160 + (X(sx) - 160) * e, 196 + (Y(sy) - 196) * e]; if (p >= 1 && !anim.shown) { anim.shown = true; anim.cb(); } }
+  $('#pv').innerHTML = `<rect x="0" y="${G.y1}" width="320" height="42" fill="rgba(40,200,120,.12)"/><path d="M${G.x0} ${G.y1}V${G.y0}H${G.x1}V${G.y1}" fill="rgba(255,255,255,.03)" stroke="#dfe9ff" stroke-width="4"/>`
+   + Array.from({length: 11}, (_, i) => `<line x1="${G.x0 + i * 24}" y1="${G.y0}" x2="${G.x0 + i * 24}" y2="${G.y1}" stroke="#dfe9ff" stroke-opacity=".08"/>`).join('')
+   + `<rect x="${kx - kw / 2}" y="${ky}" width="${kw}" height="${kh}" rx="10" fill="var(--sport)" opacity=".9"/><circle cx="${kx}" cy="${ky - 9}" r="9" fill="var(--sport)"/>`
+   + `<circle cx="${ball[0]}" cy="${ball[1]}" r="8" fill="#fff" stroke="#0b1020"/>`
+   + (phase < 2 && !anim ? `<line x1="${X(mx)}" y1="10" x2="${X(mx)}" y2="206" stroke="var(--pink)" stroke-width="2" stroke-dasharray="4 4"/>` + (my != null ? `<line x1="0" y1="${Y(my)}" x2="320" y2="${Y(my)}" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="${X(mx)}" cy="${Y(my)}" r="7" fill="none" stroke="#fff" stroke-width="2"/>` : '') : '');
+  if (phase === 0) sx = mx; if (phase === 1) sy = my;
+  if (el.isConnected) raf = requestAnimationFrame(draw); };
+ const hd = () => { $('#pq').innerHTML = dives.map((_, k) => `<span class="${k < kick ? (res[k] ? 'y' : 'n') : k === kick ? 'c' : ''}"></span>`).join(''); };
+ const shoot = () => { const d = dives[kick], bx = sx, by = sy, hi = by > .5;
+  let out = null; if (Math.abs(bx) > .8) out = 'Wide!'; else if (by > 1) out = 'Over the bar!';
+  const saved = !out && (d === 0 ? Math.abs(bx) < .25 && by < .7 : Math.sign(bx) === d && Math.abs(bx) > .15 && Math.abs(bx) < .72 && by < .62);
+  const goal = !out && !saved; res.push(goal);
+  anim = {t: performance.now(), d, hi, cb: () => { $('#pr').textContent = goal ? 'GOAL!' : out || 'Saved!'; $('#pr').className = 'pres ' + (goal ? 'ok' : 'no'); hd();
+   setTimeout(() => { if (!el.isConnected) return; kick++; anim = null; $('#pr').textContent = ''; $('#pr').className = 'pres';
+    if (kick >= 5) { cancelAnimationFrame(raf); disableAll(el); const g = res.filter(Boolean).length; return ctx.done(g * 20, `You scored ${g} of 5 penalties.`); }
+    phase = 0; t0 = performance.now(); $('#pk').disabled = false; $('#pk').textContent = 'Shoot'; }, 1100); }}; };
+ $('#pk').onclick = () => { if (anim || kick >= 5) return; if (phase === 0) { phase = 1; t0 = performance.now(); $('#pk').textContent = 'Set the height'; } else if (phase === 1) { phase = 2; $('#pk').disabled = true; shoot(); } };
+ hd(); draw();
+}};
+
+/* ---- History: Match-up — inventions and their inventors ---- */
+M['hist.match'] = {name:'Match-up', how:'Pair six inventions with the people behind them.', run(el, ctx) {
+ const P = ctx.sample(D.INVENTIONS, 6), L = shuffle(P, ctx.r), R = shuffle(P, ctx.r);
+ ctx.title('Who was behind it?', 'Tap an invention or discovery, then the person behind it. Six pairs, 60 seconds. 100 for a clean sweep; each wrong pairing costs 8 points.');
+ el.innerHTML = `${tbar(60)}<div class="mtch"><div id="ml"></div><div id="mr"></div></div><p class="toast" id="mt" aria-live="polite"></p>`;
+ let selL = null, selR = null, done = new Set(), wrong = 0, over = false;
+ const draw = () => { $('#ml').innerHTML = L.map((p, i) => `<button class="opt mi ${done.has(p) ? 'ok' : selL === p ? 'on' : ''}" data-i="${i}" ${done.has(p) || over ? 'disabled' : ''}>${esc(p[0])}</button>`).join('');
+  $('#mr').innerHTML = R.map((p, i) => `<button class="opt mi ${done.has(p) ? 'ok' : selR === p ? 'on' : ''}" data-i="${i}" ${done.has(p) || over ? 'disabled' : ''}><span>${esc(p[1])}</span></button>`).join('');
+  $('#ml').querySelectorAll('.opt').forEach(b => b.onclick = () => { selL = L[+b.dataset.i]; tryPair(); });
+  $('#mr').querySelectorAll('.opt').forEach(b => b.onclick = () => { selR = R[+b.dataset.i]; tryPair(); }); };
+ const tryPair = () => { if (over) return; if (!selL || !selR) return draw();
+  if (selL === selR) { done.add(selL); selL = selR = null; draw(); if (done.size === P.length) finish(); return; }
+  wrong++; $('#mt').textContent = 'Not a match.'; const a = selL, b = selR; draw();
+  el.querySelectorAll('.mi.on').forEach(x => x.classList.add('no')); setTimeout(() => { if (!el.isConnected) return; if (selL === a && selR === b) { selL = selR = null; draw(); } $('#mt').textContent = ''; }, 600); };
+ const finish = () => { if (over) return; over = true; stop(); selL = selR = null; draw(); disableAll(el);
+  const sc = done.size === P.length ? 100 - wrong * 8 : done.size / P.length * 100 - wrong * 8;
+  ctx.done(sc, `${done.size} of ${P.length} pairs, ${wrong} wrong.` + (done.size < P.length ? `<span class="miss">${P.filter(p => !done.has(p)).map(p => `${esc(p[0])} → <b>${esc(p[1])}</b>`).join('<br>')}</span>` : '')); };
+ const stop = timer(el, 60, finish); draw();
+}};
+
+/* ---- Science: Memory — element names and symbols ---- */
+M['sci.memory'] = {name:'Element memory', how:'Flip cards to pair each element with its symbol.', run(el, ctx) {
+ const pick = ['Fe', 'Au', 'Ag', 'Pb', 'Na', 'K', 'Sn', 'Hg', 'Cu', 'W', 'O', 'C', 'He', 'Ne', 'Ca', 'Zn', 'Cl', 'Mg', 'Ni', 'U', 'Pt', 'Al', 'Si', 'N', 'H', 'S', 'Sb', 'Ra'];
+ const E = ctx.sample(pick, 6).map(s => ELS.find(e => e.sym === s));
+ const cards = shuffle(E.flatMap(e => [{e, t: e.sym, k: 's'}, {e, t: e.name, k: 'n'}]), ctx.r);
+ ctx.title('Element memory', 'Flip two cards at a time to pair each element with its symbol. Six pairs. Clear it in six turns for 100; every extra turn costs 7 points.');
+ el.innerHTML = `<div class="mem" id="mg">${cards.map((c, i) => `<button class="mc" data-i="${i}" aria-label="Card ${i + 1}"><span class="mb">?</span><span class="mf ${c.k}">${esc(c.t)}</span></button>`).join('')}</div><p class="small" id="mn" style="text-align:center">Turns: 0</p>`;
+ const btns = [...el.querySelectorAll('.mc')]; let open = [], turns = 0, pairs = 0, busy = false;
+ btns.forEach(b => b.onclick = () => { if (busy || b.classList.contains('up')) return; b.classList.add('up'); open.push(b); if (open.length < 2) return;
+  turns++; $('#mn').textContent = `Turns: ${turns}`; const [x, y] = open.map(o => cards[+o.dataset.i]);
+  if (x.e === y.e) { open.forEach(o => { o.classList.add('ok'); o.disabled = true; }); open = []; pairs++;
+   if (pairs === E.length) { disableAll(el); ctx.done(100 - Math.max(0, turns - E.length) * 7, `All ${E.length} pairs in ${turns} turns.`); } return; }
+  busy = true; setTimeout(() => { open.forEach(o => o.classList.remove('up')); open = []; busy = false; }, 850); });
+}};
 
 /* ---------- worldwide leaderboard (Supabase) ---------- */
 const CFG = window.D7_CONFIG || {};
@@ -1057,7 +1151,7 @@ function labPlay(key) {
  M[key].run($('#stage'), ctxFor(key, 0, day, (score, note) => { if (fired) return; fired = true; verdict(Math.round(clamp(score, 0, 100)), note, 'Back to the lab', lab);
   $('#after .row').insertAdjacentHTML('afterbegin', '<button class="btn ghost" id="again">Another one</button>'); $('#again').onclick = () => labPlay(key); }));
 }
-window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard, crowdMatch};
+window.D7_TEST = {M, CATS, lineup, labPlay, TODAY, playerCard};
 
 /* ---------- unlimited practice: endless random sevens ---------- */
 function practiceStart() {
